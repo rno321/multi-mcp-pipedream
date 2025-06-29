@@ -1,18 +1,38 @@
 'use client';
 
-import { Message } from 'ai';
+import { useChat } from 'ai/react';
 import { useRef, useEffect, useState } from 'react';
+import { MessageContent } from '@/components/MessageContent';
 
 export default function Chat() {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [mcpTools, setMcpTools] = useState<string[]>([]);
+  const [showTools, setShowTools] = useState(false);
+
+  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput } = useChat({
+    api: '/api/chat',
+    onFinish: () => {
+      // Clear files after successful message
+      setSelectedFiles([]);
+    },
+  });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
+
+  // Fetch available MCP tools on mount
+  useEffect(() => {
+    fetch('/api/mcp-tools')
+      .then(res => res.json())
+      .then(data => {
+        if (data.tools && data.tools.length > 0) {
+          setMcpTools(data.tools);
+        }
+      })
+      .catch(err => console.error('Failed to fetch MCP tools:', err));
+  }, []);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -32,110 +52,27 @@ export default function Chat() {
     }).format(date);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Custom submit handler that includes files
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input,
-      createdAt: new Date(),
-    };
-
-    // Add user message to chat
-    setMessages(prev => [...prev, userMessage]);
-    setInput('');
-    setIsLoading(true);
-
-    try {
-      // Create FormData to send files and message
-      const formData = new FormData();
-      formData.append('messages', JSON.stringify([...messages, userMessage]));
+    // If we have files, append file info to the message
+    let enhancedInput = input;
+    if (selectedFiles.length > 0) {
+      const fileInfo = selectedFiles.map(f => `[File: ${f.name} (${(f.size / 1024).toFixed(1)}KB)]`).join(', ');
+      enhancedInput = `${input}\n\n${fileInfo}`;
       
-      // Append files if any
-      selectedFiles.forEach((file, index) => {
-        formData.append(`file-${index}`, file);
-      });
-      formData.append('fileCount', selectedFiles.length.toString());
-
-      // Send request with files
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to send message');
-      }
-
-      // Handle streaming response
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: '',
-        createdAt: new Date(),
-      };
-
-      // Add empty assistant message
-      setMessages(prev => [...prev, assistantMessage]);
-
-      if (reader) {
-        let done = false;
-        let accumulatedContent = '';
-
-        while (!done) {
-          const { value, done: readerDone } = await reader.read();
-          done = readerDone;
-
-          if (value) {
-            const chunk = decoder.decode(value);
-            // Parse streaming data (Vercel AI SDK format)
-            const lines = chunk.split('\n');
-            
-            for (const line of lines) {
-              if (line.startsWith('0:')) {
-                // Extract the content from the streaming format
-                try {
-                  const content = line.slice(2).trim();
-                  if (content) {
-                    accumulatedContent += content;
-                    // Update the last message with accumulated content
-                    setMessages(prev => {
-                      const newMessages = [...prev];
-                      const lastMessage = newMessages[newMessages.length - 1];
-                      if (lastMessage && lastMessage.role === 'assistant') {
-                        lastMessage.content = accumulatedContent;
-                      }
-                      return newMessages;
-                    });
-                  }
-                } catch (error) {
-                  console.error('Error parsing stream:', error);
-                }
-              }
-            }
-          }
-        }
-      }
-
-      // Clear selected files after successful upload
-      setSelectedFiles([]);
-    } catch (error) {
-      console.error('Error sending message:', error);
-      // Add error message
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
-        createdAt: new Date(),
-      };
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
+      // Note: In a real implementation, you would upload files to a server
+      // and include URLs or file IDs in the message
+      console.log('Files to upload:', selectedFiles);
     }
+
+    // Submit
+    handleSubmit(e);
+    
+    // Clear files after submission
+    setSelectedFiles([]);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -172,11 +109,6 @@ export default function Chat() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const stop = () => {
-    // Implement stop functionality if needed
-    setIsLoading(false);
-  };
-
   return (
     <div className="app-container">
       <header className="app-header">
@@ -188,6 +120,15 @@ export default function Chat() {
               {isLoading ? 'AI is thinking...' : 'Ready'}
             </span>
           </div>
+          {mcpTools.length > 0 && (
+            <button 
+              className="tools-toggle"
+              onClick={() => setShowTools(!showTools)}
+              title={`${mcpTools.length} MCP tools available`}
+            >
+              🛠️ {mcpTools.length} tools
+            </button>
+          )}
         </div>
       </header>
 
@@ -257,7 +198,7 @@ export default function Chat() {
               </div>
             )}
             
-            {messages.map((message, index) => (
+            {messages.map((message) => (
               <div
                 key={message.id}
                 className={`message-wrapper ${message.role}`}
@@ -271,7 +212,7 @@ export default function Chat() {
                   </span>
                 </div>
                 <div className={`message ${message.role}`}>
-                  {message.content}
+                  <MessageContent content={message.content} />
                 </div>
               </div>
             ))}
@@ -316,7 +257,7 @@ export default function Chat() {
             </div>
           )}
           
-          <form onSubmit={handleSubmit} className="input-form">
+          <form onSubmit={handleFormSubmit} className="input-form">
             <div className="input-wrapper">
               <input
                 type="file"
@@ -341,14 +282,14 @@ export default function Chat() {
                 ref={inputRef}
                 type="text"
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={handleInputChange}
                 placeholder="Type your message..."
                 className="input-field"
                 disabled={isLoading}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    handleSubmit(e);
+                    handleFormSubmit(e);
                   }
                 }}
               />
@@ -357,7 +298,7 @@ export default function Chat() {
                 {isLoading ? (
                   <button
                     type="button"
-                    onClick={stop}
+                    onClick={() => window.location.reload()}
                     className="stop-button"
                     title="Stop generating"
                   >
@@ -390,6 +331,19 @@ export default function Chat() {
           </div>
         </div>
       </main>
+
+      {showTools && mcpTools.length > 0 && (
+        <div className="mcp-tools-panel">
+          <h3>Available MCP Tools:</h3>
+          <div className="tools-grid">
+            {mcpTools.map((tool, index) => (
+              <div key={index} className="tool-item" title={tool}>
+                <span className="tool-name">{tool.split(':')[1] || tool}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 } 
