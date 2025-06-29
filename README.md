@@ -7,6 +7,8 @@ A TypeScript project featuring an AI agent built with Vercel AI SDK, Next.js 14,
 - 🤖 **Multi-Provider Support**: Switch between OpenAI and Anthropic models
 - 💬 **Real-time Streaming**: Stream AI responses for better user experience
 - 🎨 **Modern UI**: Clean and responsive chat interface
+- 📎 **File Upload Support**: Drag & drop or click to attach files (images, text documents)
+- 🖼️ **Vision Model Support**: Automatically handles images for vision-capable models
 - ⚡ **Fast & Type-Safe**: Built with TypeScript and Next.js App Router
 - 🔧 **Configurable**: Easy configuration through environment variables
 
@@ -96,7 +98,9 @@ vercel-ai-agent/
 │   └── globals.css        # Global styles
 ├── src/                   # Source code
 │   └── lib/              # Library code
-│       └── agent.ts      # AI agent implementation
+│       ├── agent.ts      # AI agent implementation
+│       ├── agent-with-tools.ts # Agent with tool calling
+│       └── file-handler.ts # File upload processing
 ├── .env.example          # Example environment variables
 ├── tsconfig.json         # TypeScript configuration
 ├── next.config.js        # Next.js configuration
@@ -108,6 +112,20 @@ vercel-ai-agent/
 ### Basic Chat
 
 Simply type a message in the input field and press Enter or click Send. The AI agent will respond with streaming text.
+
+### File Uploads
+
+The chat interface supports file uploads with the following features:
+
+- **Drag & Drop**: Drag files anywhere on the chat area to attach them
+- **Click to Upload**: Click the 📎 button to select files
+- **Multiple Files**: Upload multiple files at once
+- **File Types Supported**:
+  - Images: JPEG, PNG, GIF, WebP (automatically converted to base64 for vision models)
+  - Text Documents: TXT, Markdown, PDF
+- **File Size Limit**: 10MB per file (configurable)
+
+When using vision-capable models (like GPT-4 Turbo or Claude 3), uploaded images are automatically processed and included in the conversation context.
 
 ### Customizing the Agent
 

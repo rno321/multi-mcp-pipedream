@@ -1,12 +1,12 @@
 'use client';
 
-import { useChat } from 'ai/react';
+import { Message } from 'ai';
 import { useRef, useEffect, useState } from 'react';
 
 export default function Chat() {
-  const { messages, input, handleInputChange, handleSubmit, isLoading, stop } = useChat({
-    api: '/api/chat',
-  });
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -32,16 +32,109 @@ export default function Chat() {
     }).format(date);
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (input.trim() && !isLoading) {
-      // Here you would normally handle file uploads with the message
-      if (selectedFiles.length > 0) {
-        // For now, just log the files - in a real app, you'd upload them
-        console.log('Files to upload:', selectedFiles);
+    if (!input.trim() || isLoading) return;
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: input,
+      createdAt: new Date(),
+    };
+
+    // Add user message to chat
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      // Create FormData to send files and message
+      const formData = new FormData();
+      formData.append('messages', JSON.stringify([...messages, userMessage]));
+      
+      // Append files if any
+      selectedFiles.forEach((file, index) => {
+        formData.append(`file-${index}`, file);
+      });
+      formData.append('fileCount', selectedFiles.length.toString());
+
+      // Send request with files
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send message');
       }
-      handleSubmit(e);
+
+      // Handle streaming response
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: '',
+        createdAt: new Date(),
+      };
+
+      // Add empty assistant message
+      setMessages(prev => [...prev, assistantMessage]);
+
+      if (reader) {
+        let done = false;
+        let accumulatedContent = '';
+
+        while (!done) {
+          const { value, done: readerDone } = await reader.read();
+          done = readerDone;
+
+          if (value) {
+            const chunk = decoder.decode(value);
+            // Parse streaming data (Vercel AI SDK format)
+            const lines = chunk.split('\n');
+            
+            for (const line of lines) {
+              if (line.startsWith('0:')) {
+                // Extract the content from the streaming format
+                try {
+                  const content = line.slice(2).trim();
+                  if (content) {
+                    accumulatedContent += content;
+                    // Update the last message with accumulated content
+                    setMessages(prev => {
+                      const newMessages = [...prev];
+                      const lastMessage = newMessages[newMessages.length - 1];
+                      if (lastMessage && lastMessage.role === 'assistant') {
+                        lastMessage.content = accumulatedContent;
+                      }
+                      return newMessages;
+                    });
+                  }
+                } catch (error) {
+                  console.error('Error parsing stream:', error);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Clear selected files after successful upload
       setSelectedFiles([]);
+    } catch (error) {
+      console.error('Error sending message:', error);
+      // Add error message
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: 'Sorry, I encountered an error. Please try again.',
+        createdAt: new Date(),
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -77,6 +170,11 @@ export default function Chat() {
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const stop = () => {
+    // Implement stop functionality if needed
+    setIsLoading(false);
   };
 
   return (
@@ -122,11 +220,11 @@ export default function Chat() {
                   <button 
                     className="suggestion-chip"
                     onClick={() => {
-                      const event = {
-                        preventDefault: () => {},
-                      } as React.FormEvent;
-                      handleInputChange({ target: { value: 'What can you help me with?' } } as any);
-                      setTimeout(() => handleSubmit(event), 100);
+                      setInput('What can you help me with?');
+                      setTimeout(() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }, 100);
                     }}
                   >
                     What can you help me with?
@@ -134,11 +232,11 @@ export default function Chat() {
                   <button 
                     className="suggestion-chip"
                     onClick={() => {
-                      const event = {
-                        preventDefault: () => {},
-                      } as React.FormEvent;
-                      handleInputChange({ target: { value: 'Tell me a fun fact' } } as any);
-                      setTimeout(() => handleSubmit(event), 100);
+                      setInput('Tell me a fun fact');
+                      setTimeout(() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }, 100);
                     }}
                   >
                     Tell me a fun fact
@@ -146,11 +244,11 @@ export default function Chat() {
                   <button 
                     className="suggestion-chip"
                     onClick={() => {
-                      const event = {
-                        preventDefault: () => {},
-                      } as React.FormEvent;
-                      handleInputChange({ target: { value: 'Help me write code' } } as any);
-                      setTimeout(() => handleSubmit(event), 100);
+                      setInput('Help me write code');
+                      setTimeout(() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }, 100);
                     }}
                   >
                     Help me write code
@@ -218,7 +316,7 @@ export default function Chat() {
             </div>
           )}
           
-          <form onSubmit={handleFormSubmit} className="input-form">
+          <form onSubmit={handleSubmit} className="input-form">
             <div className="input-wrapper">
               <input
                 type="file"
@@ -243,14 +341,14 @@ export default function Chat() {
                 ref={inputRef}
                 type="text"
                 value={input}
-                onChange={handleInputChange}
+                onChange={(e) => setInput(e.target.value)}
                 placeholder="Type your message..."
                 className="input-field"
                 disabled={isLoading}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    handleFormSubmit(e);
+                    handleSubmit(e);
                   }
                 }}
               />
@@ -284,7 +382,11 @@ export default function Chat() {
           </form>
           <div className="input-info">
             <span className="char-count">{input.length} / 4000</span>
-            <span className="keyboard-shortcut">Drop files or click 📎 to attach</span>
+            <span className="keyboard-shortcut">
+              {selectedFiles.length > 0 
+                ? `${selectedFiles.length} file(s) attached` 
+                : 'Drop files or click 📎 to attach'}
+            </span>
           </div>
         </div>
       </main>
