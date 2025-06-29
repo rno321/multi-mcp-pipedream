@@ -9,6 +9,8 @@ export default function Chat() {
   const [selectedTheme, setSelectedTheme] = useState<Theme>(themes[0]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportStatus, setExportStatus] = useState<{ type: 'success' | 'error', message: string } | null>(null);
 
   const { messages, input, handleInputChange, handleSubmit, isLoading, setInput } = useChat({
     api: '/api/chat',
@@ -120,6 +122,48 @@ export default function Chat() {
     // Note: messages will persist across theme changes with useChat
   };
 
+  const exportChatHistory = async () => {
+    if (messages.length === 0) {
+      setExportStatus({ type: 'error', message: 'No messages to send' });
+      setTimeout(() => setExportStatus(null), 3000);
+      return;
+    }
+
+    setIsExporting(true);
+    setExportStatus(null);
+
+    try {
+      const response = await fetch('/api/export-chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages,
+          themeId: selectedTheme.id,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to send chat history');
+      }
+
+      const result = await response.json();
+      setExportStatus({ type: 'success', message: result.message || 'Chat history sent successfully!' });
+      setTimeout(() => setExportStatus(null), 5000);
+    } catch (error) {
+      console.error('Send error:', error);
+      setExportStatus({ 
+        type: 'error', 
+        message: error instanceof Error ? error.message : 'Failed to send chat history' 
+      });
+      setTimeout(() => setExportStatus(null), 5000);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="app-container">
       <header className="app-header">
@@ -143,12 +187,50 @@ export default function Chat() {
                 </option>
               ))}
             </select>
+            <button
+              onClick={exportChatHistory}
+              disabled={isExporting || messages.length === 0}
+              className="export-button"
+              title="Send chat history"
+            >
+              {isExporting ? (
+                <>
+                  <svg className="export-icon spinning" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M21 3v6h-6M3 21v-6h6M21 3l-9 9M3 21l9-9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <svg className="export-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  Send
+                </>
+              )}
+            </button>
             <span className="status-indicator">
               <span className={`status-dot ${isLoading ? 'active' : ''}`}></span>
               {isLoading ? 'AI is thinking...' : 'Ready'}
             </span>
           </div>
         </div>
+        {exportStatus && (
+          <div className={`export-status ${exportStatus.type}`}>
+            {exportStatus.type === 'success' ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M20 6L9 17l-5-5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="12" r="10" strokeWidth="2"/>
+                <line x1="12" y1="8" x2="12" y2="12" strokeWidth="2"/>
+                <line x1="12" y1="16" x2="12.01" y2="16" strokeWidth="2"/>
+              </svg>
+            )}
+            <span>{exportStatus.message}</span>
+          </div>
+        )}
       </header>
 
       <main className="chat-main">

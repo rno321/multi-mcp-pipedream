@@ -11,6 +11,7 @@ A TypeScript project featuring an AI agent built with Vercel AI SDK, Next.js 14,
 - 🎭 **Multiple AI Personalities**: Choose from 8 specialized assistants (Fashion, Finance, E-commerce, Health, Tech, Travel, Cooking, General)
 - 📎 **File Upload Support**: Drag & drop or click to attach files (images, text documents)
 - 🖼️ **Vision Model Support**: Automatically handles images for vision-capable models
+- 📤 **Chat History Export**: Send entire conversation history to external endpoints
 - ⚡ **Fast & Type-Safe**: Built with TypeScript and Next.js App Router
 - 🔧 **Configurable**: Easy configuration through environment variables
 
@@ -55,6 +56,9 @@ OPENAI_API_KEY=your-openai-api-key
 
 # For Anthropic
 ANTHROPIC_API_KEY=your-anthropic-api-key
+
+# For Chat Export (optional)
+CHAT_HISTORY_ENDPOINT=https://your-api-endpoint.com/chat-history
 ```
 
 5. Start the development server:
@@ -75,6 +79,7 @@ The AI agent can be configured through environment variables:
 | `AI_TEMPERATURE` | Temperature for response generation (0-1) | `0.7` |
 | `AI_MAX_TOKENS` | Maximum tokens for response | `1000` |
 | `AI_SYSTEM_PROMPT` | System prompt for the AI | Default helpful assistant prompt |
+| `CHAT_HISTORY_ENDPOINT` | External endpoint to export chat history | None (required for export) |
 
 ### Available Models
 
@@ -148,6 +153,35 @@ Each theme:
 - Suggests relevant example questions
 - Applies a unique color scheme to the interface
 - Maintains conversation context specific to that domain
+
+### Exporting Chat History
+
+The chat interface includes an "Export Chat" button in the header that allows you to send the entire conversation history to an external endpoint.
+
+**Features:**
+- Exports complete chat history in formatted string format
+- Includes metadata (timestamp, message count, theme)
+- Shows success/error status after export
+- Disabled when no messages are present
+
+**Export Format:**
+```
+Chat History Export
+===================
+Theme: Finance Expert
+Exported at: 2024-01-15T10:30:00.000Z
+Total messages: 10
+===================
+
+[1/15/2024, 10:25:00 AM] User: How should I start investing?
+[1/15/2024, 10:25:15 AM] Assistant: Here are some steps to start investing...
+```
+
+**API Payload:**
+The export endpoint receives a JSON payload with:
+- `chatHistory`: Formatted string of the entire conversation
+- `metadata`: Object with timestamp, message count, and theme
+- `messages`: Array of message objects (for structured data processing)
 
 ### Customizing the Agent
 
