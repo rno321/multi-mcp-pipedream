@@ -7,6 +7,7 @@ A TypeScript project featuring an AI agent built with Vercel AI SDK, Next.js 14,
 - 🤖 **Multi-Provider Support**: Switch between OpenAI and Anthropic models
 - 💬 **Real-time Streaming**: Stream AI responses for better user experience
 - 🎨 **Modern UI**: Clean and responsive chat interface
+- 🎭 **Multiple AI Personalities**: Choose from 8 specialized assistants (Fashion, Finance, E-commerce, Health, Tech, Travel, Cooking, General)
 - 📎 **File Upload Support**: Drag & drop or click to attach files (images, text documents)
 - 🖼️ **Vision Model Support**: Automatically handles images for vision-capable models
 - ⚡ **Fast & Type-Safe**: Built with TypeScript and Next.js App Router
@@ -100,7 +101,8 @@ vercel-ai-agent/
 │   └── lib/              # Library code
 │       ├── agent.ts      # AI agent implementation
 │       ├── agent-with-tools.ts # Agent with tool calling
-│       └── file-handler.ts # File upload processing
+│       ├── file-handler.ts # File upload processing
+│       └── themes.ts     # AI personality themes
 ├── .env.example          # Example environment variables
 ├── tsconfig.json         # TypeScript configuration
 ├── next.config.js        # Next.js configuration
@@ -126,6 +128,25 @@ The chat interface supports file uploads with the following features:
 - **File Size Limit**: 10MB per file (configurable)
 
 When using vision-capable models (like GPT-4 Turbo or Claude 3), uploaded images are automatically processed and included in the conversation context.
+
+### AI Themes/Personalities
+
+The chat interface includes a dropdown to select different AI personalities:
+
+- **🤖 General Assistant**: Default helpful AI for any topic
+- **👗 Fashion Advisor**: Style consultant for fashion and wardrobe advice
+- **💰 Finance Expert**: Financial planning and investment guidance
+- **🛒 E-commerce Consultant**: Online business and selling strategies
+- **🏃 Health & Wellness Coach**: Fitness, nutrition, and wellness tips
+- **💻 Tech Support**: Computer and technology troubleshooting
+- **✈️ Travel Guide**: Trip planning and destination recommendations
+- **👨‍🍳 Chef Assistant**: Cooking tips, recipes, and culinary advice
+
+Each theme:
+- Has a specialized system prompt with domain expertise
+- Suggests relevant example questions
+- Applies a unique color scheme to the interface
+- Maintains conversation context specific to that domain
 
 ### Customizing the Agent
 
@@ -180,6 +201,36 @@ Build the project and deploy the `.next` folder:
 pnpm build
 pnpm start
 ```
+
+## Creating Custom Themes
+
+To add your own AI personality theme, edit `src/lib/themes.ts`:
+
+```typescript
+{
+  id: 'legal',
+  name: 'Legal Advisor',
+  emoji: '⚖️',
+  systemPrompt: `You are a legal advisor specializing in:
+  - Contract law and agreements
+  - Intellectual property
+  - Business law
+  - Consumer rights
+  Always remind users to consult with a licensed attorney for specific legal advice.`,
+  suggestedQuestions: [
+    'What are my rights in this situation?',
+    'Explain this legal term',
+    'How do I draft a basic contract?'
+  ],
+  color: '#9333ea' // Purple
+}
+```
+
+The theme system allows you to:
+- Define specialized expertise areas
+- Set custom color schemes
+- Provide domain-specific example questions
+- Create consistent personality traits
 
 ## Contributing
 

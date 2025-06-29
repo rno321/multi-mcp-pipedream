@@ -1,16 +1,8 @@
 import { AIAgent } from '@/lib/agent';
 import { FileHandler } from '@/lib/file-handler';
+import { getThemeById } from '@/lib/themes';
 import { CoreMessage } from 'ai';
 import { NextRequest } from 'next/server';
-
-// Create a single agent instance that can be reused
-const agent = new AIAgent({
-  provider: process.env.AI_PROVIDER as 'openai' | 'anthropic' || 'openai',
-  model: process.env.AI_MODEL || 'gpt-4-turbo-preview',
-  temperature: parseFloat(process.env.AI_TEMPERATURE || '0.7'),
-  maxTokens: parseInt(process.env.AI_MAX_TOKENS || '1000'),
-  systemPrompt: process.env.AI_SYSTEM_PROMPT || undefined,
-});
 
 const fileHandler = new FileHandler({ maxFileSize: 10 * 1024 * 1024 }); // 10MB limit
 
@@ -19,6 +11,7 @@ export async function POST(req: NextRequest) {
     // Parse FormData
     const formData = await req.formData();
     const messagesJson = formData.get('messages') as string;
+    const themeId = formData.get('themeId') as string || 'general';
     const fileCount = parseInt(formData.get('fileCount') as string || '0');
     
     if (!messagesJson) {
@@ -28,6 +21,18 @@ export async function POST(req: NextRequest) {
     }
 
     const messages = JSON.parse(messagesJson) as CoreMessage[];
+
+    // Get theme-specific system prompt
+    const theme = getThemeById(themeId);
+
+    // Create agent with theme-specific configuration
+    const agent = new AIAgent({
+      provider: process.env.AI_PROVIDER as 'openai' | 'anthropic' || 'openai',
+      model: process.env.AI_MODEL || 'gpt-4-turbo-preview',
+      temperature: parseFloat(process.env.AI_TEMPERATURE || '0.7'),
+      maxTokens: parseInt(process.env.AI_MAX_TOKENS || '1000'),
+      systemPrompt: theme.systemPrompt,
+    });
 
     // Process uploaded files
     const processedFiles = [];

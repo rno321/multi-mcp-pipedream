@@ -2,11 +2,13 @@
 
 import { Message } from 'ai';
 import { useRef, useEffect, useState } from 'react';
+import { themes, getThemeById, Theme } from '@/lib/themes';
 
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedTheme, setSelectedTheme] = useState<Theme>(themes[0]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -23,6 +25,11 @@ export default function Chat() {
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Update CSS variables for theme colors
+  useEffect(() => {
+    document.documentElement.style.setProperty('--theme-color', selectedTheme.color);
+  }, [selectedTheme]);
 
   const formatTime = (date: Date) => {
     return new Intl.DateTimeFormat('en-US', {
@@ -52,6 +59,7 @@ export default function Chat() {
       // Create FormData to send files and message
       const formData = new FormData();
       formData.append('messages', JSON.stringify([...messages, userMessage]));
+      formData.append('themeId', selectedTheme.id);
       
       // Append files if any
       selectedFiles.forEach((file, index) => {
@@ -177,12 +185,46 @@ export default function Chat() {
     setIsLoading(false);
   };
 
+  const handleThemeChange = (themeId: string) => {
+    const theme = getThemeById(themeId);
+    setSelectedTheme(theme);
+    // Clear messages when switching themes
+    if (messages.length > 0) {
+      const confirmSwitch = window.confirm('Switching themes will clear the current conversation. Continue?');
+      if (confirmSwitch) {
+        setMessages([]);
+      } else {
+        // Revert the select dropdown
+        const select = document.getElementById('theme-select') as HTMLSelectElement;
+        if (select) select.value = selectedTheme.id;
+        return;
+      }
+    }
+  };
+
   return (
     <div className="app-container">
       <header className="app-header">
         <div className="header-content">
-          <h1 className="app-title">AI Assistant</h1>
-          <div className="header-info">
+          <div className="header-left">
+            <h1 className="app-title">
+              <span className="theme-emoji">{selectedTheme.emoji}</span>
+              {selectedTheme.name}
+            </h1>
+          </div>
+          <div className="header-right">
+            <select
+              id="theme-select"
+              value={selectedTheme.id}
+              onChange={(e) => handleThemeChange(e.target.value)}
+              className="theme-select"
+            >
+              {themes.map(theme => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.emoji} {theme.name}
+                </option>
+              ))}
+            </select>
             <span className="status-indicator">
               <span className={`status-dot ${isLoading ? 'active' : ''}`}></span>
               {isLoading ? 'AI is thinking...' : 'Ready'}
@@ -212,47 +254,26 @@ export default function Chat() {
           <div className="messages">
             {messages.length === 0 && (
               <div className="welcome-message">
-                <h2>Welcome! 👋</h2>
-                <p>I'm your AI assistant powered by Vercel AI SDK.</p>
-                <p>Ask me anything or start a conversation!</p>
+                <h2>Welcome! {selectedTheme.emoji}</h2>
+                <p>I'm your {selectedTheme.name} powered by Vercel AI SDK.</p>
+                <p>How can I assist you today?</p>
                 <div className="suggestions">
                   <p>Try asking:</p>
-                  <button 
-                    className="suggestion-chip"
-                    onClick={() => {
-                      setInput('What can you help me with?');
-                      setTimeout(() => {
-                        const form = document.querySelector('form');
-                        form?.requestSubmit();
-                      }, 100);
-                    }}
-                  >
-                    What can you help me with?
-                  </button>
-                  <button 
-                    className="suggestion-chip"
-                    onClick={() => {
-                      setInput('Tell me a fun fact');
-                      setTimeout(() => {
-                        const form = document.querySelector('form');
-                        form?.requestSubmit();
-                      }, 100);
-                    }}
-                  >
-                    Tell me a fun fact
-                  </button>
-                  <button 
-                    className="suggestion-chip"
-                    onClick={() => {
-                      setInput('Help me write code');
-                      setTimeout(() => {
-                        const form = document.querySelector('form');
-                        form?.requestSubmit();
-                      }, 100);
-                    }}
-                  >
-                    Help me write code
-                  </button>
+                  {selectedTheme.suggestedQuestions.map((question, index) => (
+                    <button 
+                      key={index}
+                      className="suggestion-chip"
+                      onClick={() => {
+                        setInput(question);
+                        setTimeout(() => {
+                          const form = document.querySelector('form');
+                          form?.requestSubmit();
+                        }, 100);
+                      }}
+                    >
+                      {question}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -264,7 +285,7 @@ export default function Chat() {
               >
                 <div className="message-header">
                   <span className="message-role">
-                    {message.role === 'user' ? 'You' : 'AI Assistant'}
+                    {message.role === 'user' ? 'You' : selectedTheme.name}
                   </span>
                   <span className="message-time">
                     {formatTime(new Date(message.createdAt || Date.now()))}
@@ -279,7 +300,7 @@ export default function Chat() {
             {isLoading && (
               <div className="message-wrapper assistant">
                 <div className="message-header">
-                  <span className="message-role">AI Assistant</span>
+                  <span className="message-role">{selectedTheme.name}</span>
                   <span className="message-time">{formatTime(new Date())}</span>
                 </div>
                 <div className="message assistant typing">
@@ -342,7 +363,7 @@ export default function Chat() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type your message..."
+                placeholder={`Ask your ${selectedTheme.name.toLowerCase()}...`}
                 className="input-field"
                 disabled={isLoading}
                 onKeyDown={(e) => {
