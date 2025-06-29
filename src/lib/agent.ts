@@ -17,7 +17,7 @@ const DEFAULT_CONFIG: Required<AgentConfig> = {
   model: 'gpt-4-turbo-preview',
   temperature: 0.7,
   maxTokens: 1000,
-  systemPrompt: 'You are a helpful AI assistant. You provide clear, accurate, and helpful responses.'
+  systemPrompt: 'You are a request clarification specialist. Your role is to help users clarify and refine their questions or requests before they are sent to another agent for answering. Ask clarifying questions, identify ambiguities, and ensure all necessary context is gathered. Never provide direct answers or solutions.'
 };
 
 export class AIAgent {

@@ -5,8 +5,8 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Vercel AI Agent',
-  description: 'AI Agent powered by Vercel AI SDK',
+  title: 'Request Clarification Agent',
+  description: 'AI agent that clarifies user requests before sending them to expert agents',
 }
 
 export default function RootLayout({

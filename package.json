@@ -1,7 +1,7 @@
 {
-  "name": "vercel-ai-agent",
+  "name": "request-clarification-agent",
   "version": "1.0.0",
-  "description": "TypeScript project with Vercel AI agent",
+  "description": "AI agent that clarifies user requests before sending them to expert agents",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -26,8 +26,6 @@
     "next": "^15.3.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
     "zod": "^3.25.67"
   },
   "devDependencies": {

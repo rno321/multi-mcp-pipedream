@@ -256,35 +256,36 @@ pnpm build
 pnpm start
 ```
 
-## Creating Custom Themes
+## Creating Custom Clarification Specialists
 
-To add your own AI personality theme, edit `src/lib/themes.ts`:
+To add your own clarification specialist, edit `src/lib/themes.ts`:
 
 ```typescript
 {
   id: 'legal',
-  name: 'Legal Advisor',
+  name: 'Legal Request Clarifier',
   emoji: '⚖️',
-  systemPrompt: `You are a legal advisor specializing in:
-  - Contract law and agreements
-  - Intellectual property
-  - Business law
-  - Consumer rights
-  Always remind users to consult with a licensed attorney for specific legal advice.`,
+  systemPrompt: `You are a legal request clarification specialist. Your role is to help users clarify their legal questions before they are sent to a legal expert. You should:
+  - Understand the type of legal issue (contract, property, criminal, etc.)
+  - Clarify jurisdiction and relevant laws
+  - Ask about parties involved and timeline
+  - Identify specific legal questions they need answered
+  - Never provide legal advice, only gather information
+  - Remind them to provide non-sensitive information only`,
   suggestedQuestions: [
-    'What are my rights in this situation?',
-    'Explain this legal term',
-    'How do I draft a basic contract?'
+    'Legal question',
+    'Need legal help',
+    'Contract issue'
   ],
   color: '#9333ea' // Purple
 }
 ```
 
-The theme system allows you to:
-- Define specialized expertise areas
+The specialist system allows you to:
+- Define domain-specific clarification questions
 - Set custom color schemes
-- Provide domain-specific example questions
-- Create consistent personality traits
+- Provide relevant conversation starters
+- Ensure consistent clarification behavior
 
 ## Contributing
 
