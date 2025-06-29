@@ -115,9 +115,13 @@ export class MCPManager {
 
       // Get and store tools from this server
       const serverTools = await client.tools();
+      console.log(`[MCPManager] Server ${name} tools:`, Object.keys(serverTools).length);
+      
       for (const [toolName, tool] of Object.entries(serverTools)) {
         // Store with namespaced key
-        this.tools.set(`${name}:${toolName}`, tool as CoreTool);
+        const namespacedName = `${name}:${toolName}`;
+        this.tools.set(namespacedName, tool as CoreTool);
+        console.log(`[MCPManager] Registered tool: ${namespacedName}`);
       }
     } else {
       // Create stdio transport client

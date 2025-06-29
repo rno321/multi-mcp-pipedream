@@ -11,15 +11,25 @@ export default function Chat() {
   const [showTools, setShowTools] = useState(false);
   const [mcpInitStatus, setMcpInitStatus] = useState<any>(null);
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput } = useChat({
+  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, error } = useChat({
     api: '/api/chat',
-    onFinish: () => {
+    onFinish: (message) => {
       // Clear files after successful message
       setSelectedFiles([]);
+      console.log('[Frontend] Message finished:', {
+        role: message.role,
+        hasContent: !!message.content,
+        toolInvocationsCount: message.toolInvocations?.length || 0,
+      });
     },
     maxToolRoundtrips: 5, // Allow up to 5 tool calls per message
+    streamMode: 'stream-data', // Use the stream-data mode for better tool support
     onResponse: (response) => {
       console.log('[Frontend] Chat response received:', response.status);
+      const toolsCount = response.headers.get('X-MCP-Tools-Count');
+      if (toolsCount) {
+        console.log('[Frontend] MCP tools available:', toolsCount);
+      }
     },
     onError: (error) => {
       console.error('[Frontend] Chat error:', error);
@@ -81,6 +91,13 @@ export default function Chat() {
       });
     }
   }, [messages]);
+
+  // Display error if present
+  useEffect(() => {
+    if (error) {
+      console.error('[Frontend] Chat error state:', error);
+    }
+  }, [error]);
 
   const formatTime = (date: Date) => {
     return new Intl.DateTimeFormat('en-US', {
@@ -283,6 +300,30 @@ export default function Chat() {
                   >
                     Send an email using Gmail
                   </button>
+                  <button 
+                    className="suggestion-chip"
+                    onClick={() => {
+                      setInput('List all Gmail labels in my account');
+                      setTimeout(() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }, 100);
+                    }}
+                  >
+                    List Gmail labels
+                  </button>
+                  <button 
+                    className="suggestion-chip"
+                    onClick={() => {
+                      setInput('Create a new spreadsheet with sample data');
+                      setTimeout(() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }, 100);
+                    }}
+                  >
+                    Create a spreadsheet
+                  </button>
                 </div>
               </div>
             )}
@@ -327,6 +368,21 @@ export default function Chat() {
             
             <div ref={messagesEndRef} />
           </div>
+          
+          {/* Error display */}
+          {error && (
+            <div className="error-message" style={{
+              margin: '10px 20px',
+              padding: '12px 16px',
+              backgroundColor: '#fee',
+              border: '1px solid #fcc',
+              borderRadius: '8px',
+              color: '#c00',
+              fontSize: '14px'
+            }}>
+              <strong>Error:</strong> {error.message || 'An error occurred while processing your request.'}
+            </div>
+          )}
         </div>
 
         <div className="input-container">

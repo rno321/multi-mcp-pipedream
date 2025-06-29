@@ -16,7 +16,15 @@ export class MCPAgent extends AIAgent {
     super({
       ...config,
       systemPrompt: config.systemPrompt || 
-        'You are a helpful AI assistant with access to MCP tools. Use the available tools when appropriate to provide accurate information and complete tasks.',
+        `You are a helpful AI assistant with access to MCP tools. Use the available tools when appropriate to provide accurate information and complete tasks.
+
+IMPORTANT: After using any tools, you MUST continue with a natural language response that:
+1. Explains what action was taken
+2. Summarizes the results
+3. Provides any additional helpful information
+4. Answers the user's original question
+
+Never end your response immediately after a tool call. Always provide a complete, helpful response.`,
     });
     
     this.mcpManager = new MCPManager(config.mcpConfigPath);
@@ -114,11 +122,20 @@ export class MCPAgent extends AIAgent {
       temperature: this.config.temperature,
       maxTokens: this.config.maxTokens,
       toolChoice: 'auto', // Allow the model to decide when to use tools
+      maxSteps: 5, // Allow up to 5 steps (tool calls + responses)
       onChunk: ({ chunk }) => {
         // Log tool calls for debugging
         if (chunk.type === 'tool-call') {
           console.log('[MCPAgent] Tool call:', chunk.toolName, chunk.args);
         }
+      },
+      onStepFinish: ({ text, toolCalls, toolResults, finishReason, usage }) => {
+        console.log('[MCPAgent] Step finished:', {
+          hasText: !!text,
+          toolCallsCount: toolCalls?.length || 0,
+          toolResultsCount: toolResults?.length || 0,
+          finishReason,
+        });
       },
     });
 

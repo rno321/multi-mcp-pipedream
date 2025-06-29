@@ -18,17 +18,29 @@ export async function POST(req: Request) {
     // Debug: Check if MCP tools are loaded
     const tools = await agent.getTools();
     const toolNames = await agent.getToolNames();
-    console.log('Available MCP tools:', tools.length);
-    toolNames.forEach(name => {
-      console.log(`- ${name}`);
-    });
+    console.log('[Chat API] Available MCP tools:', tools.length);
+    console.log('[Chat API] Processing message with', messages.length, 'messages');
+
+    // Check if the last user message might trigger tool use
+    const lastUserMessage = messages.filter(m => m.role === 'user').pop();
+    if (lastUserMessage && lastUserMessage.content) {
+      console.log('[Chat API] Last user message preview:', lastUserMessage.content.substring(0, 100));
+    }
 
     // Use MCP-enabled streaming response
     const result = await agent.streamResponseWithMCP(messages as CoreMessage[]);
     
-    return result.toDataStreamResponse();
+    // Log that streaming has started
+    console.log('[Chat API] Streaming response started');
+    
+    // Return the streaming response
+    return result.toDataStreamResponse({
+      headers: {
+        'X-MCP-Tools-Count': tools.length.toString(),
+      }
+    });
   } catch (error) {
-    console.error('Chat API Error:', error);
+    console.error('[Chat API] Error:', error);
     
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
     const statusCode = error instanceof Error && error.message.includes('API key') ? 401 : 500;
