@@ -57,27 +57,16 @@ export class FileHandler {
   }
 
   private async fileToBase64(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = reader.result as string;
-        resolve(base64);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+    // Convert File to Buffer for server-side processing
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const base64 = `data:${file.type};base64,${buffer.toString('base64')}`;
+    return base64;
   }
 
   private async fileToText(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = reader.result as string;
-        resolve(text);
-      };
-      reader.onerror = reject;
-      reader.readAsText(file);
-    });
+    // Convert File to text for server-side processing
+    const buffer = Buffer.from(await file.arrayBuffer());
+    return buffer.toString('utf-8');
   }
 
   // Example method for uploading to cloud storage
