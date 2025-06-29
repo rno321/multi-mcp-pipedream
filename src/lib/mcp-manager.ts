@@ -1,19 +1,15 @@
 import { 
   experimental_createMCPClient as createMCPClient,
-  MCPTool
+  MCPClient
 } from 'ai';
-import { 
-  Experimental_StdioMCPTransport as StdioClientTransport 
-} from 'ai/mcp-stdio';
+import { CoreTool } from 'ai';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
 export interface MCPServerConfig {
-  type: 'stdio' | 'sse';
-  command?: string;
-  args?: string[];
+  command: string;
+  args: string[];
   env?: Record<string, string>;
-  url?: string;
 }
 
 export interface MCPConfig {
@@ -21,8 +17,8 @@ export interface MCPConfig {
 }
 
 export class MCPManager {
-  private clients: Map<string, any> = new Map();
-  private tools: Map<string, MCPTool> = new Map();
+  private clients: Map<string, MCPClient> = new Map();
+  private tools: Map<string, CoreTool> = new Map();
   private configPath: string;
 
   constructor(configPath: string = './mcp/config.json') {
@@ -36,11 +32,7 @@ export class MCPManager {
 
       for (const [name, serverConfig] of Object.entries(config.mcpServers)) {
         try {
-          if (serverConfig.type === 'stdio') {
-            await this.initializeStdioServer(name, serverConfig);
-          } else if (serverConfig.type === 'sse' && serverConfig.url) {
-            await this.initializeSseServer(name, serverConfig);
-          }
+          await this.initializeServer(name, serverConfig);
         } catch (error) {
           console.error(`Failed to initialize MCP server ${name}:`, error);
         }
@@ -52,53 +44,67 @@ export class MCPManager {
     }
   }
 
-  private async initializeStdioServer(name: string, config: MCPServerConfig) {
-    if (!config.command || !config.args) {
-      throw new Error(`STDIO server ${name} requires command and args`);
-    }
+  private async initializeServer(name: string, config: MCPServerConfig) {
+    // Check if this is an SSE server (using npx with supergateway)
+    const isSSE = config.args.includes('--sse');
+    
+    if (isSSE) {
+      // Extract the SSE URL from args
+      const sseIndex = config.args.indexOf('--sse');
+      const url = config.args[sseIndex + 1];
+      
+      if (!url) {
+        throw new Error(`SSE server ${name} requires URL after --sse flag`);
+      }
 
-    // Process environment variables
-    const env = this.processEnvVariables(config.env || {});
+      // Create SSE transport client
+      const client = await createMCPClient({
+        name: `mcp-${name}`,
+        transport: {
+          type: 'sse',
+          url: url,
+        },
+      });
 
-    const transport = new StdioClientTransport({
-      command: config.command,
-      args: config.args,
-      env,
-    });
+      this.clients.set(name, client);
 
-    const client = await createMCPClient({
-      name: `mcp-${name}`,
-      transport,
-    });
+      // Get and store tools from this server
+      const serverTools = await client.tools();
+      for (const [toolName, tool] of Object.entries(serverTools)) {
+        // Store with namespaced key
+        this.tools.set(`${name}:${toolName}`, tool as CoreTool);
+      }
+    } else {
+      // Create stdio transport client
+      const { 
+        Experimental_StdioMCPTransport: StdioMCPTransport 
+      } = await import('ai/mcp-stdio');
+      
+      // Process environment variables
+      const env = this.processEnvVariables(config.env || {});
 
-    this.clients.set(name, client);
+      const transport = new StdioMCPTransport({
+        command: config.command,
+        args: config.args,
+        env: {
+          ...process.env,
+          ...env,
+        },
+      });
 
-    // Get and store tools from this server
-    const serverTools = await client.tools();
-    for (const [toolName, tool] of Object.entries(serverTools)) {
-      this.tools.set(`${name}:${toolName}`, tool as MCPTool);
-    }
-  }
+      const client = await createMCPClient({
+        name: `mcp-${name}`,
+        transport,
+      });
 
-  private async initializeSseServer(name: string, config: MCPServerConfig) {
-    if (!config.url) {
-      throw new Error(`SSE server ${name} requires url`);
-    }
+      this.clients.set(name, client);
 
-    const client = await createMCPClient({
-      name: `mcp-${name}`,
-      transport: {
-        type: 'sse',
-        url: config.url,
-      },
-    });
-
-    this.clients.set(name, client);
-
-    // Get and store tools from this server
-    const serverTools = await client.tools();
-    for (const [toolName, tool] of Object.entries(serverTools)) {
-      this.tools.set(`${name}:${toolName}`, tool as MCPTool);
+      // Get and store tools from this server
+      const serverTools = await client.tools();
+      for (const [toolName, tool] of Object.entries(serverTools)) {
+        // Store with namespaced key
+        this.tools.set(`${name}:${toolName}`, tool as CoreTool);
+      }
     }
   }
 
@@ -118,12 +124,20 @@ export class MCPManager {
     return processed;
   }
 
-  getAllTools(): Record<string, MCPTool> {
+  getAllTools(): Record<string, CoreTool> {
     return Object.fromEntries(this.tools);
   }
 
-  getTool(name: string): MCPTool | undefined {
+  getToolsArray(): CoreTool[] {
+    return Array.from(this.tools.values());
+  }
+
+  getTool(name: string): CoreTool | undefined {
     return this.tools.get(name);
+  }
+
+  getClient(name: string): MCPClient | undefined {
+    return this.clients.get(name);
   }
 
   async close() {

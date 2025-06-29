@@ -1,17 +1,10 @@
-import { AIAgent } from '@/lib/agent';
+import { getMCPAgent } from '@/lib/agent-mcp';
 import { FileHandler } from '@/lib/file-handler';
 import { CoreMessage } from 'ai';
 import { NextRequest } from 'next/server';
 
-// Create a single agent instance that can be reused
-const agent = new AIAgent({
-  provider: process.env.AI_PROVIDER as 'openai' | 'anthropic' || 'openai',
-  model: process.env.AI_MODEL || 'gpt-4-turbo-preview',
-  temperature: parseFloat(process.env.AI_TEMPERATURE || '0.7'),
-  maxTokens: parseInt(process.env.AI_MAX_TOKENS || '1000'),
-  systemPrompt: process.env.AI_SYSTEM_PROMPT || undefined,
-});
-
+// Use MCP-enabled agent singleton
+const agent = getMCPAgent();
 const fileHandler = new FileHandler({ maxFileSize: 10 * 1024 * 1024 }); // 10MB limit
 
 export async function POST(req: NextRequest) {
@@ -66,8 +59,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Use streaming response
-    const result = await agent.streamResponse(messages);
+    // Use MCP-enabled streaming response
+    const result = await agent.streamResponseWithMCP(messages);
     
     return result.toDataStreamResponse();
   } catch (error) {
@@ -83,6 +76,19 @@ export async function POST(req: NextRequest) {
       status: 500 
     });
   }
+}
+
+// Cleanup MCP connections on process exit
+if (typeof process !== 'undefined') {
+  process.on('SIGINT', async () => {
+    await agent.close();
+    process.exit(0);
+  });
+  
+  process.on('SIGTERM', async () => {
+    await agent.close();
+    process.exit(0);
+  });
 }
 
 // Increase the body size limit for file uploads (default is 4MB)

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "mcp:example": "tsx src/examples/mcp-usage.ts",
+    "mcp:test": "tsx src/scripts/test-mcp.ts"
   },
   "keywords": [
     "vercel",

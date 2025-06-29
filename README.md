@@ -11,6 +11,7 @@ A TypeScript project featuring an AI agent built with Vercel AI SDK, Next.js 14,
 - 🖼️ **Vision Model Support**: Automatically handles images for vision-capable models
 - ⚡ **Fast & Type-Safe**: Built with TypeScript and Next.js App Router
 - 🔧 **Configurable**: Easy configuration through environment variables
+- 🛠️ **MCP Tool Integration**: Connect to external tools via Model Context Protocol (MCP)
 
 ## Tech Stack
 
@@ -97,15 +98,85 @@ vercel-ai-agent/
 │   ├── page.tsx           # Chat interface
 │   └── globals.css        # Global styles
 ├── src/                   # Source code
-│   └── lib/              # Library code
-│       ├── agent.ts      # AI agent implementation
-│       ├── agent-with-tools.ts # Agent with tool calling
-│       └── file-handler.ts # File upload processing
+│   ├── lib/              # Library code
+│   │   ├── agent.ts      # AI agent implementation
+│   │   ├── agent-mcp.ts  # MCP-enabled agent
+│   │   ├── agent-with-tools.ts # Agent with tool calling
+│   │   ├── mcp-manager.ts # MCP server manager
+│   │   └── file-handler.ts # File upload processing
+│   └── examples/         # Example implementations
+│       └── mcp-usage.ts  # MCP usage examples
+├── mcp/                  # MCP configuration
+│   ├── config.json       # MCP server configuration
+│   └── config.example.json # Example configuration
 ├── .env.example          # Example environment variables
 ├── tsconfig.json         # TypeScript configuration
 ├── next.config.js        # Next.js configuration
 └── package.json          # Project dependencies
 ```
+
+## MCP (Model Context Protocol) Integration
+
+The agent now supports MCP tools, allowing it to interact with external services and APIs through a standardized protocol.
+
+### MCP Configuration
+
+1. Create your MCP configuration file:
+```bash
+cp mcp/config.example.json mcp/config.json
+```
+
+2. Edit `mcp/config.json` to add your MCP servers:
+```json
+{
+  "mcpServers": {
+    "gmail": {
+      "command": "npx",
+      "args": ["-y", "supergateway", "--sse", "https://mcp.pipedream.net/your-endpoint/gmail"]
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem"],
+      "env": {
+        "MCP_FILESYSTEM_ROOT": "${HOME}/documents"
+      }
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+### Supported MCP Transports
+
+- **SSE (Server-Sent Events)**: For remote MCP servers (e.g., Pipedream)
+- **stdio**: For local MCP servers running as processes
+
+### Using MCP Tools
+
+The agent automatically discovers and uses available MCP tools. Simply ask it to perform tasks:
+
+- "Send an email to user@example.com"
+- "Search GitHub for issues about AI agents"
+- "List files in my documents folder"
+- "Search the web for information about MCP"
+
+### Available MCP Servers
+
+Popular MCP servers you can use:
+- **Gmail**: Send and manage emails
+- **GitHub**: Create issues, manage repos
+- **Filesystem**: Read/write local files
+- **Brave Search**: Web search capabilities
+- **Slack**: Send messages to channels
+- **Google Drive**: Manage documents
+
+See the [MCP servers directory](https://github.com/modelcontextprotocol/servers) for more options.
 
 ## Usage
 
@@ -162,6 +233,8 @@ The chat API is available at `POST /api/chat` and expects:
 - `pnpm start` - Start production server
 - `pnpm lint` - Run ESLint
 - `pnpm type-check` - Run TypeScript type checking
+- `pnpm mcp:test` - Test MCP configuration and tool discovery
+- `pnpm mcp:example` - Run MCP usage examples
 
 ## Deployment
 
