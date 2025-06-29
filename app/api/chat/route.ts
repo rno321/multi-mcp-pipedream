@@ -1,26 +1,14 @@
 import { AIAgent } from '@/lib/agent';
 import { CoreMessage } from 'ai';
 
-// Create and initialize agent with MCP support
-let agentInitialized = false;
+// Create a single agent instance that can be reused
 const agent = new AIAgent({
   provider: process.env.AI_PROVIDER as 'openai' | 'anthropic' || 'openai',
   model: process.env.AI_MODEL || 'gpt-4-turbo-preview',
   temperature: parseFloat(process.env.AI_TEMPERATURE || '0.7'),
   maxTokens: parseInt(process.env.AI_MAX_TOKENS || '1000'),
   systemPrompt: process.env.AI_SYSTEM_PROMPT || undefined,
-  enableMCP: process.env.ENABLE_MCP === 'true',
-  mcpConfigPath: process.env.MCP_CONFIG_PATH || './mcp/config.json',
 });
-
-// Initialize agent once on first request
-async function ensureAgentInitialized() {
-  if (!agentInitialized) {
-    await agent.initialize();
-    agentInitialized = true;
-    console.log('AI Agent initialized with MCP support:', agent.getConfig().enableMCP);
-  }
-}
 
 export async function POST(req: Request) {
   try {
@@ -31,9 +19,6 @@ export async function POST(req: Request) {
         status: 400 
       });
     }
-
-    // Ensure agent is initialized
-    await ensureAgentInitialized();
 
     // Use streaming response
     const result = await agent.streamResponse(messages);
