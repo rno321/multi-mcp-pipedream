@@ -1,0 +1,13 @@
+{
+    "mcpServers": {
+      "Gmail": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "supergateway",
+          "--sse",
+          "https://mcp.pipedream.net/6751424f-baf5-45f3-9c9a-558210ae1df4/gmail"
+        ]
+      }
+    }
+  }
