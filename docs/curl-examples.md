@@ -6,31 +6,31 @@ This document provides example curl commands showing what your external endpoint
 
 The external endpoint will receive:
 - **Method**: POST
-- **Content-Type**: text/plain
-- **Body**: Plain text string containing formatted chat history
+- **Content-Type**: application/json
+- **Body**: JSON object with `query_text` field containing the formatted chat history
 
 ## Basic Example
 
 Your external endpoint will receive a request like this:
 
 ```bash
-curl -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
-  -d 'Chat History Export
-===================
-Theme: finance
-Exported at: 2024-01-15T10:00:00.000Z
-Total messages: 2
-===================
-
-[1/15/2024, 10:00:00 AM] User: Hello, I need help with investing
-
-[1/15/2024, 10:00:15 AM] Assistant: I'\''d be happy to help you with investing! What specific aspect would you like to know about?'
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query_text": "Chat History Export\n===================\nTheme: finance\nExported at: 2024-01-15T10:00:00.000Z\nTotal messages: 2\n===================\n\n[1/15/2024, 10:00:00 AM] User: Hello, I need help with investing\n\n[1/15/2024, 10:00:15 AM] Assistant: I'\''d be happy to help you clarify your investment question. What specific aspect would you like to know about?"
+  }'
 ```
 
 ## Body Format
 
-The text body follows this structure:
+The JSON body contains:
+```json
+{
+  "query_text": "string containing the entire chat history"
+}
+```
+
+The `query_text` field contains a formatted string with this structure:
 
 ```
 Chat History Export
@@ -49,39 +49,20 @@ Total messages: [count]
 
 ### Finance Theme
 ```bash
-curl -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
-  -d 'Chat History Export
-===================
-Theme: finance
-Exported at: 2024-01-15T10:00:00.000Z
-Total messages: 2
-===================
-
-[1/15/2024, 10:00:00 AM] User: How do I start investing with $1000?
-
-[1/15/2024, 10:00:30 AM] Assistant: Great question! Here are some steps:
-1. Open a brokerage account
-2. Start with index funds
-3. Consider dollar-cost averaging'
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query_text": "Chat History Export\n===================\nTheme: finance\nExported at: 2024-01-15T10:00:00.000Z\nTotal messages: 2\n===================\n\n[1/15/2024, 10:00:00 AM] User: How do I start investing with $1000?\n\n[1/15/2024, 10:00:30 AM] Assistant: Great question! Let me clarify a few things:\n- What is your investment timeline?\n- What is your risk tolerance?\n- Do you have any specific investment goals?"
+  }'
 ```
 
 ### Tech Support Theme
 ```bash
-curl -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
-  -d 'Chat History Export
-===================
-Theme: tech
-Exported at: 2024-01-15T14:30:00.000Z
-Total messages: 2
-===================
-
-[1/15/2024, 2:30:00 PM] User: My computer is running slow
-
-[1/15/2024, 2:30:15 PM] Assistant: I can help! Let me ask:
-1. What OS are you using?
-2. When did this start?'
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query_text": "Chat History Export\n===================\nTheme: tech\nExported at: 2024-01-15T14:30:00.000Z\nTotal messages: 2\n===================\n\n[1/15/2024, 2:30:00 PM] User: My computer is running slow\n\n[1/15/2024, 2:30:15 PM] Assistant: I can help clarify your issue. Let me ask:\n- What OS are you using?\n- When did this start?\n- Any recent software installations?"
+  }'
 ```
 
 ## With Authentication
@@ -89,48 +70,87 @@ Total messages: 2
 If your endpoint requires authentication:
 
 ```bash
-curl -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_API_TOKEN" \
-  -d 'Chat History Export
-===================
-Theme: general
-Exported at: 2024-01-15T16:00:00.000Z
-Total messages: 1
-===================
-
-[1/15/2024, 4:00:00 PM] User: Authenticated message'
+  -d '{
+    "query_text": "Chat History Export\n===================\nTheme: general\nExported at: 2024-01-15T16:00:00.000Z\nTotal messages: 1\n===================\n\n[1/15/2024, 4:00:00 PM] User: Authenticated message"
+  }'
 ```
 
 ## Handling the Request in Your Endpoint
 
+### Python FastAPI Example
+```python
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class QueryRequest(BaseModel):
+    query_text: str
+
+@app.post("/query")
+async def receive_query(request: QueryRequest):
+    # Access the chat history
+    chat_history = request.query_text
+    
+    # Parse metadata if needed
+    lines = chat_history.split('\n')
+    theme = None
+    for line in lines:
+        if line.startswith('Theme:'):
+            theme = line.split(': ')[1]
+            break
+    
+    # Process the chat history
+    print(f"Received chat history with theme: {theme}")
+    
+    return {"status": "received", "theme": theme}
+```
+
 ### Node.js Express Example
 ```javascript
-app.post('/api/receive-chat', (req, res) => {
-  // Raw text body
-  const chatHistory = req.body; // This is the plain text string
+const express = require('express');
+const app = express();
+
+app.use(express.json());
+
+app.post('/query', (req, res) => {
+  // Extract the chat history from query_text
+  const { query_text } = req.body;
+  
+  if (!query_text) {
+    return res.status(400).json({ error: 'query_text is required' });
+  }
   
   // Parse the header section if needed
-  const lines = chatHistory.split('\n');
+  const lines = query_text.split('\n');
   const theme = lines.find(l => l.startsWith('Theme:'))?.split(': ')[1];
   
   // Process the chat history
-  console.log('Received chat history:', chatHistory);
+  console.log('Received chat history:', query_text);
+  console.log('Theme:', theme);
   
-  res.send('OK');
+  res.json({ status: 'received', theme });
 });
 ```
 
 ### Python Flask Example
 ```python
-from flask import Flask, request
+from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-@app.route('/api/receive-chat', methods=['POST'])
-def receive_chat():
-    # Get the plain text body
-    chat_history = request.get_data(as_text=True)
+@app.route('/query', methods=['POST'])
+def receive_query():
+    # Get JSON data
+    data = request.get_json()
+    
+    if not data or 'query_text' not in data:
+        return jsonify({'error': 'query_text is required'}), 400
+    
+    chat_history = data['query_text']
     
     # Parse if needed
     lines = chat_history.split('\n')
@@ -140,7 +160,7 @@ def receive_chat():
     # Process the chat history
     print(f"Received chat history with theme: {theme}")
     
-    return 'OK', 200
+    return jsonify({'status': 'received', 'theme': theme})
 ```
 
 ## With Custom Headers
@@ -148,52 +168,48 @@ def receive_chat():
 You can add custom headers for webhook processing:
 
 ```bash
-curl -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
   -H "X-Webhook-Secret: your-webhook-secret" \
   -H "X-User-ID: user123" \
   -H "X-Session-ID: session456" \
-  -d 'Chat History Export
-===================
-Theme: general
-Exported at: 2024-01-15T20:00:00.000Z
-Total messages: 1
-===================
-
-[1/15/2024, 8:00:00 PM] User: Message with custom headers'
+  -d '{
+    "query_text": "Chat History Export\n===================\nTheme: general\nExported at: 2024-01-15T20:00:00.000Z\nTotal messages: 1\n===================\n\n[1/15/2024, 8:00:00 PM] User: Message with custom headers"
+  }'
 ```
 
 ## Testing Your Endpoint
 
-To test that your endpoint correctly receives the text body:
+To test that your endpoint correctly receives the JSON body:
 
 ```bash
-# 1. Save a test file
-echo 'Chat History Export
-===================
-Theme: test
-Exported at: 2024-01-15T10:00:00.000Z
-Total messages: 1
-===================
+# 1. Simple test
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query_text": "Test chat history"}'
 
-[1/15/2024, 10:00:00 AM] User: Test message' > test_chat.txt
+# 2. Pretty print response with jq
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query_text": "Test chat history"}' | jq '.'
 
-# 2. Send it to your endpoint
-curl -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
-  --data-binary @test_chat.txt
+# 3. Save response to file
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query_text": "Test chat history"}' \
+  -o response.json
 
-# 3. Check verbose output
-curl -v -X POST https://your-endpoint.com/api/receive-chat \
-  -H "Content-Type: text/plain" \
-  -d 'Test chat history'
+# 4. Verbose output for debugging
+curl -v -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query_text": "Test chat history"}'
 ```
 
 ## Environment Configuration
 
 In your Next.js app's `.env.local` file:
 ```
-CHAT_HISTORY_ENDPOINT=https://your-endpoint.com/api/receive-chat
+CHAT_HISTORY_ENDPOINT=http://localhost:8000/query
 ```
 
 The Next.js app will automatically send chat history to this endpoint when users click the "Send" button. 

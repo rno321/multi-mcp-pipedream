@@ -172,29 +172,26 @@ The chat interface includes a "Send" button in the header that sends the clarifi
 **Configuration:**
 Set the expert agent endpoint in `.env.local`:
 ```bash
-CHAT_HISTORY_ENDPOINT=https://your-expert-agent.com/api/receive-clarified-request
+CHAT_HISTORY_ENDPOINT=http://localhost:8000/query
 ```
 
 **Export Format:**
 Your expert agent endpoint will receive a POST request with:
-- **Content-Type**: text/plain
-- **Body**: Plain text string containing:
+- **Method**: POST
+- **Content-Type**: application/json
+- **Body**: JSON object with `query_text` field:
 
+```json
+{
+  "query_text": "Chat History Export\n===================\nTheme: Finance Request Clarifier\nExported at: 2024-01-15T10:30:00.000Z\nTotal messages: 4\n===================\n\n[1/15/2024, 10:25:00 AM] User: I want to start investing\n\n[1/15/2024, 10:25:15 AM] Assistant: I'd like to help you clarify your investment question. Could you tell me:\n- What's your investment timeline?\n- What's your approximate budget?\n- What's your risk tolerance?\n\n[1/15/2024, 10:26:00 AM] User: I have $5000, looking for 5 years, moderate risk\n\n[1/15/2024, 10:26:30 AM] Assistant: Great! Your request is now clear. You're looking for investment advice for $5000 with a 5-year timeline and moderate risk tolerance. This is ready to be sent to a financial expert."
+}
 ```
-Chat History Export
-===================
-Theme: Finance Request Clarifier
-Exported at: 2024-01-15T10:30:00.000Z
-Total messages: 10
-===================
 
-[1/15/2024, 10:25:00 AM] User: I want to start investing
-[1/15/2024, 10:25:15 AM] Assistant: I'd like to help you clarify your investment question. Could you tell me:
-- What's your investment timeline?
-- What's your approximate budget?
-- What's your risk tolerance?
-[1/15/2024, 10:26:00 AM] User: I have $5000, looking for 5 years, moderate risk
-[1/15/2024, 10:26:30 AM] Assistant: Great! Your request is now clear. You're looking for investment advice for $5000 with a 5-year timeline and moderate risk tolerance. This is ready to be sent to a financial expert.
+**Curl Example:**
+```bash
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query_text": "entire chat history here..."}'
 ```
 
 **Example Implementation:**

@@ -41,15 +41,17 @@ Total messages: ${metadata.messageCount}
 
 ${chatHistory}`;
 
-    // Send to external endpoint as plain text
+    // Send to external endpoint as JSON with query_text field
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
-        'Content-Type': 'text/plain',
+        'Content-Type': 'application/json',
         // Add any required authentication headers here
         // 'Authorization': `Bearer ${process.env.API_KEY}`,
       },
-      body: fullExport, // Send as plain string
+      body: JSON.stringify({
+        query_text: fullExport
+      }),
     });
 
     if (!response.ok) {
