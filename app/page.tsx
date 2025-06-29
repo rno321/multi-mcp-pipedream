@@ -1,6 +1,6 @@
 'use client';
 
-import { useChat } from 'ai/react';
+import { useChat, Message } from 'ai/react';
 import { useRef, useEffect, useState } from 'react';
 import { MessageContent } from '@/components/MessageContent';
 
@@ -16,6 +16,13 @@ export default function Chat() {
     onFinish: () => {
       // Clear files after successful message
       setSelectedFiles([]);
+    },
+    maxToolRoundtrips: 5, // Allow up to 5 tool calls per message
+    onResponse: (response) => {
+      console.log('[Frontend] Chat response received:', response.status);
+    },
+    onError: (error) => {
+      console.error('[Frontend] Chat error:', error);
     },
   });
 
@@ -62,6 +69,18 @@ export default function Chat() {
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Debug: Log messages when they update
+  useEffect(() => {
+    if (messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      console.log('[Frontend] New message:', {
+        role: lastMessage.role,
+        content: lastMessage.content?.substring(0, 100) + '...',
+        toolInvocations: lastMessage.toolInvocations,
+      });
+    }
+  }, [messages]);
 
   const formatTime = (date: Date) => {
     return new Intl.DateTimeFormat('en-US', {
@@ -252,6 +271,18 @@ export default function Chat() {
                   >
                     Help me write code
                   </button>
+                  <button 
+                    className="suggestion-chip"
+                    onClick={() => {
+                      setInput('Send an email using Gmail');
+                      setTimeout(() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }, 100);
+                    }}
+                  >
+                    Send an email using Gmail
+                  </button>
                 </div>
               </div>
             )}
@@ -270,7 +301,10 @@ export default function Chat() {
                   </span>
                 </div>
                 <div className={`message ${message.role}`}>
-                  <MessageContent content={message.content} />
+                  <MessageContent 
+                    content={message.content} 
+                    toolInvocations={message.toolInvocations}
+                  />
                 </div>
               </div>
             ))}

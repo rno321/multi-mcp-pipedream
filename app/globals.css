@@ -935,4 +935,156 @@ a {
 .tool-name {
   font-family: 'Courier New', Courier, monospace;
   word-break: break-word;
+}
+
+/* Tool Call Display Styles */
+.tool-calls-section {
+  margin-bottom: 1rem;
+}
+
+.tool-call-container {
+  background-color: #f8f9fa;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.assistant .tool-call-container {
+  background-color: #f0f9ff;
+  border-color: #3b82f6;
+}
+
+.tool-call-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tool-call-icon {
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.tool-call-info {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tool-call-name {
+  color: #374151;
+  font-size: 14px;
+}
+
+.tool-call-name strong {
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.tool-call-status {
+  color: #6b7280;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.tool-call-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.tool-call-details summary {
+  cursor: pointer;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  user-select: none;
+}
+
+.tool-call-details summary:hover {
+  color: #374151;
+}
+
+.tool-call-args {
+  background-color: #1f2937;
+  color: #e5e7eb;
+  padding: 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 0;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+}
+
+/* Animation for tool execution */
+@keyframes toolPulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.tool-call-container:has(.tool-call-status:contains("Executing")) {
+  animation: toolPulse 1.5s ease-in-out infinite;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .tool-call-container {
+    background-color: #1f2937;
+    border-color: #374151;
+  }
+  
+  .assistant .tool-call-container {
+    background-color: #1e3a5f;
+    border-color: #3b82f6;
+  }
+  
+  .tool-call-icon {
+    background-color: #374151;
+  }
+  
+  .tool-call-name {
+    color: #e5e7eb;
+  }
+  
+  .tool-call-name strong {
+    color: #f9fafb;
+  }
+  
+  .tool-call-status {
+    color: #9ca3af;
+  }
+  
+  .tool-call-details {
+    border-top-color: #374151;
+  }
+  
+  .tool-call-details summary {
+    color: #9ca3af;
+  }
+  
+  .tool-call-details summary:hover {
+    color: #e5e7eb;
+  }
 } 

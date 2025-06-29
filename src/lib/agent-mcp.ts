@@ -101,6 +101,9 @@ export class MCPAgent extends AIAgent {
     const model = this.getModel();
     const tools = await this.getTools();
     
+    // Log available tools for debugging
+    console.log(`[MCPAgent] Streaming with ${tools.length} available tools`);
+    
     const result = await streamText({
       model,
       messages: [
@@ -110,6 +113,13 @@ export class MCPAgent extends AIAgent {
       tools,
       temperature: this.config.temperature,
       maxTokens: this.config.maxTokens,
+      toolChoice: 'auto', // Allow the model to decide when to use tools
+      onChunk: ({ chunk }) => {
+        // Log tool calls for debugging
+        if (chunk.type === 'tool-call') {
+          console.log('[MCPAgent] Tool call:', chunk.toolName, chunk.args);
+        }
+      },
     });
 
     return result;
