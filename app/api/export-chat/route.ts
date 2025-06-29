@@ -41,26 +41,29 @@ Total messages: ${metadata.messageCount}
 
 ${chatHistory}`;
 
-    // Send to external endpoint
+    // Send to external endpoint as plain text
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'text/plain',
         // Add any required authentication headers here
         // 'Authorization': `Bearer ${process.env.API_KEY}`,
       },
-      body: JSON.stringify({
-        chatHistory: fullExport,
-        metadata,
-        messages, // Also send structured data if needed
-      }),
+      body: fullExport, // Send as plain string
     });
 
     if (!response.ok) {
       throw new Error(`External API responded with status: ${response.status}`);
     }
 
-    const result = await response.json();
+    // Handle response - it might be JSON or text
+    let result;
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      result = await response.json();
+    } else {
+      result = await response.text();
+    }
     
     return Response.json({ 
       success: true, 

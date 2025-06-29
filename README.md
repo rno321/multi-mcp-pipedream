@@ -156,15 +156,25 @@ Each theme:
 
 ### Exporting Chat History
 
-The chat interface includes an "Export Chat" button in the header that allows you to send the entire conversation history to an external endpoint.
+The chat interface includes a "Send" button in the header that allows you to send the entire conversation history to an external endpoint.
 
 **Features:**
-- Exports complete chat history in formatted string format
+- Exports complete chat history as plain text
 - Includes metadata (timestamp, message count, theme)
 - Shows success/error status after export
 - Disabled when no messages are present
 
+**Configuration:**
+Set the external endpoint in `.env.local`:
+```bash
+CHAT_HISTORY_ENDPOINT=https://your-endpoint.com/api/receive-chat
+```
+
 **Export Format:**
+Your external endpoint will receive a POST request with:
+- **Content-Type**: text/plain
+- **Body**: Plain text string containing:
+
 ```
 Chat History Export
 ===================
@@ -177,11 +187,8 @@ Total messages: 10
 [1/15/2024, 10:25:15 AM] Assistant: Here are some steps to start investing...
 ```
 
-**API Payload:**
-The export endpoint receives a JSON payload with:
-- `chatHistory`: Formatted string of the entire conversation
-- `metadata`: Object with timestamp, message count, and theme
-- `messages`: Array of message objects (for structured data processing)
+**Example Implementation:**
+See `docs/example-receiver.js` for a sample Node.js endpoint that receives and processes the chat history. For detailed curl examples, see `docs/curl-examples.md`.
 
 ### Customizing the Agent
 
