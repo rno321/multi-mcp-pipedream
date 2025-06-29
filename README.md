@@ -1,17 +1,17 @@
-# Vercel AI Agent
+# Request Clarification Agent
 
-A TypeScript project featuring an AI agent built with Vercel AI SDK, Next.js 14, and support for multiple AI providers.
+A TypeScript project featuring an AI agent that helps users clarify their requests before sending them to another agent for detailed answers. Built with Vercel AI SDK, Next.js 14, and support for multiple AI providers.
 
 ## Features
 
+- 🎯 **Request Clarification**: Specialized AI that helps users clarify their requests before sending to experts
 - 🤖 **Multi-Provider Support**: Switch between OpenAI and Anthropic models
 - 💬 **Real-time Streaming**: Stream AI responses for better user experience
 - 🎨 **Modern UI**: Clean and responsive chat interface
 - 📝 **Markdown Rendering**: Full markdown support with syntax highlighting
-- 🎭 **Multiple AI Personalities**: Choose from 8 specialized assistants (Fashion, Finance, E-commerce, Health, Tech, Travel, Cooking, General)
-- 📎 **File Upload Support**: Drag & drop or click to attach files (images, text documents)
-- 🖼️ **Vision Model Support**: Automatically handles images for vision-capable models
-- 📤 **Chat History Export**: Send entire conversation history to external endpoints
+- 🎭 **Multiple Clarification Specialists**: Choose from 8 domain-specific clarifiers (Fashion, Finance, E-commerce, Health, Tech, Travel, Cooking, General)
+- 📎 **File Upload Support**: Drag & drop or click to attach files for context
+- 📤 **Send to Expert**: Export clarified requests to external expert agents
 - ⚡ **Fast & Type-Safe**: Built with TypeScript and Next.js App Router
 - 🔧 **Configurable**: Easy configuration through environment variables
 
@@ -117,9 +117,14 @@ vercel-ai-agent/
 
 ## Usage
 
-### Basic Chat
+### How It Works
 
-Simply type a message in the input field and press Enter or click Send. The AI agent will respond with streaming text.
+1. **Initial Request**: Type your question or request in the input field
+2. **Clarification**: The AI specialist will ask clarifying questions to understand your needs
+3. **Refinement**: Continue the conversation until your request is fully clarified
+4. **Send to Expert**: Click the "Send" button to export the clarified request to an expert agent
+
+The AI will never provide direct answers to your questions. Instead, it focuses on understanding exactly what you need so that an expert agent can provide the best possible response.
 
 ### File Uploads
 
@@ -135,73 +140,80 @@ The chat interface supports file uploads with the following features:
 
 When using vision-capable models (like GPT-4 Turbo or Claude 3), uploaded images are automatically processed and included in the conversation context.
 
-### AI Themes/Personalities
+### AI Clarification Specialists
 
-The chat interface includes a dropdown to select different AI personalities:
+The chat interface includes a dropdown to select different clarification specialists:
 
-- **🤖 General Assistant**: Default helpful AI for any topic
-- **👗 Fashion Advisor**: Style consultant for fashion and wardrobe advice
-- **💰 Finance Expert**: Financial planning and investment guidance
-- **🛒 E-commerce Consultant**: Online business and selling strategies
-- **🏃 Health & Wellness Coach**: Fitness, nutrition, and wellness tips
-- **💻 Tech Support**: Computer and technology troubleshooting
-- **✈️ Travel Guide**: Trip planning and destination recommendations
-- **👨‍🍳 Chef Assistant**: Cooking tips, recipes, and culinary advice
+- **🤖 General Clarifier**: Helps clarify any type of request
+- **👗 Fashion Request Clarifier**: Clarifies fashion and style-related questions
+- **💰 Finance Request Clarifier**: Clarifies financial and investment questions
+- **🛒 E-commerce Request Clarifier**: Clarifies online business questions
+- **🏃 Health Request Clarifier**: Clarifies health and wellness questions
+- **💻 Tech Request Clarifier**: Clarifies technology and computer questions
+- **✈️ Travel Request Clarifier**: Clarifies travel planning questions
+- **👨‍🍳 Cooking Request Clarifier**: Clarifies cooking and recipe questions
 
-Each theme:
-- Has a specialized system prompt with domain expertise
-- Suggests relevant example questions
-- Applies a unique color scheme to the interface
-- Maintains conversation context specific to that domain
+Each specialist:
+- Focuses on gathering specific information relevant to their domain
+- Asks targeted clarifying questions
+- Never provides direct answers, only clarifies the request
+- Confirms when the request is ready to be sent to an expert
 
-### Exporting Chat History
+### Sending Clarified Request to Expert
 
-The chat interface includes a "Send" button in the header that allows you to send the entire conversation history to an external endpoint.
+The chat interface includes a "Send" button in the header that sends the clarified request conversation to an expert agent endpoint.
 
 **Features:**
-- Exports complete chat history as plain text
-- Includes metadata (timestamp, message count, theme)
-- Shows success/error status after export
-- Disabled when no messages are present
+- Exports the entire clarification conversation as plain text
+- Includes metadata (timestamp, message count, clarification specialist type)
+- Shows success/error status after sending
+- Disabled when no messages are present (nothing to send)
 
 **Configuration:**
-Set the external endpoint in `.env.local`:
+Set the expert agent endpoint in `.env.local`:
 ```bash
-CHAT_HISTORY_ENDPOINT=https://your-endpoint.com/api/receive-chat
+CHAT_HISTORY_ENDPOINT=https://your-expert-agent.com/api/receive-clarified-request
 ```
 
 **Export Format:**
-Your external endpoint will receive a POST request with:
+Your expert agent endpoint will receive a POST request with:
 - **Content-Type**: text/plain
 - **Body**: Plain text string containing:
 
 ```
 Chat History Export
 ===================
-Theme: Finance Expert
+Theme: Finance Request Clarifier
 Exported at: 2024-01-15T10:30:00.000Z
 Total messages: 10
 ===================
 
-[1/15/2024, 10:25:00 AM] User: How should I start investing?
-[1/15/2024, 10:25:15 AM] Assistant: Here are some steps to start investing...
+[1/15/2024, 10:25:00 AM] User: I want to start investing
+[1/15/2024, 10:25:15 AM] Assistant: I'd like to help you clarify your investment question. Could you tell me:
+- What's your investment timeline?
+- What's your approximate budget?
+- What's your risk tolerance?
+[1/15/2024, 10:26:00 AM] User: I have $5000, looking for 5 years, moderate risk
+[1/15/2024, 10:26:30 AM] Assistant: Great! Your request is now clear. You're looking for investment advice for $5000 with a 5-year timeline and moderate risk tolerance. This is ready to be sent to a financial expert.
 ```
 
 **Example Implementation:**
-See `docs/example-receiver.js` for a sample Node.js endpoint that receives and processes the chat history. For detailed curl examples, see `docs/curl-examples.md`.
+See `docs/example-receiver.js` for a sample Node.js endpoint that receives and processes the clarified request. For detailed curl examples, see `docs/curl-examples.md`.
 
-### Customizing the Agent
+### Customizing the Clarification Agent
 
-You can customize the AI agent by modifying `src/lib/agent.ts`:
+You can customize the clarification agent by modifying `src/lib/agent.ts`:
 
 ```typescript
 const agent = new AIAgent({
   provider: 'anthropic',
   model: 'claude-3-opus-20240229',
   temperature: 0.5,
-  systemPrompt: 'You are a coding assistant...'
+  systemPrompt: 'You are a request clarification specialist...'
 });
 ```
+
+Remember that the agent should always focus on clarifying requests, not providing answers.
 
 ### API Endpoint
 

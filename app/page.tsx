@@ -255,10 +255,11 @@ export default function Chat() {
             {messages.length === 0 && (
               <div className="welcome-message">
                 <h2>Welcome! {selectedTheme.emoji}</h2>
-                <p>I'm your {selectedTheme.name} powered by Vercel AI SDK.</p>
-                <p>How can I assist you today?</p>
+                <p>I'm your {selectedTheme.name} assistant.</p>
+                <p>I'll help you clarify your request before sending it to an expert who can provide detailed answers.</p>
+                <p>Start by telling me what you need help with, and I'll ask clarifying questions to ensure we capture all the necessary details.</p>
                 <div className="suggestions">
-                  <p>Try asking:</p>
+                  <p>Try starting with:</p>
                   {selectedTheme.suggestedQuestions.map((question, index) => (
                     <button 
                       key={index}
@@ -363,7 +364,7 @@ export default function Chat() {
                 type="text"
                 value={input}
                 onChange={handleInputChange}
-                placeholder={`Ask your ${selectedTheme.name.toLowerCase()}...`}
+                placeholder={`Tell me what you need help with...`}
                 className="input-field"
                 disabled={isLoading}
                 onKeyDown={(e) => {
