@@ -37,7 +37,7 @@ export function MessageContent({ content, className = '' }: MessageContentProps)
           h4: ({ children }) => (
             <h4 className="markdown-heading markdown-h4">{children}</h4>
           ),
-          code: ({ node, inline, children, ...props }) => {
+          code: ({ inline, children, ...props }: any) => {
             if (inline) {
               return (
                 <code className="markdown-code-inline">
@@ -46,7 +46,7 @@ export function MessageContent({ content, className = '' }: MessageContentProps)
               );
             }
             // For code blocks, extract language from node data
-            const match = /language-(\w+)/.exec(node?.properties?.className?.[0] || '');
+            const match = /language-(\w+)/.exec(props?.className?.[0] || '');
             const lang = match ? match[1] : '';
             return (
               <code className={`markdown-code-block ${lang ? `language-${lang}` : ''}`}>

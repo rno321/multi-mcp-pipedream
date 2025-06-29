@@ -10,6 +10,7 @@ export interface MCPAgentConfig extends AgentConfig {
 export class MCPAgent extends AIAgent {
   private mcpManager: MCPManager;
   private initialized: boolean = false;
+  private initializationPromise: Promise<void> | null = null;
 
   constructor(config: MCPAgentConfig = {}) {
     super({
@@ -26,8 +27,26 @@ export class MCPAgent extends AIAgent {
   }
 
   async initialize() {
+    // If already initialized, return immediately
     if (this.initialized) return;
     
+    // If initialization is in progress, wait for it to complete
+    if (this.initializationPromise) {
+      return this.initializationPromise;
+    }
+    
+    // Start initialization and store the promise
+    this.initializationPromise = this._doInitialize();
+    
+    try {
+      await this.initializationPromise;
+    } finally {
+      // Clear the promise after completion (success or failure)
+      this.initializationPromise = null;
+    }
+  }
+
+  private async _doInitialize() {
     try {
       await this.mcpManager.initialize();
       this.initialized = true;
@@ -38,14 +57,22 @@ export class MCPAgent extends AIAgent {
   }
 
   async ensureInitialized() {
-    if (!this.initialized) {
+    if (!this.initialized && !this.initializationPromise) {
       await this.initialize();
+    } else if (this.initializationPromise) {
+      await this.initializationPromise;
     }
   }
 
   async getTools(): Promise<CoreTool[]> {
     await this.ensureInitialized();
     return this.mcpManager.getToolsArray();
+  }
+
+  async getToolNames(): Promise<string[]> {
+    await this.ensureInitialized();
+    const toolsWithNames = this.mcpManager.getToolsWithNames();
+    return toolsWithNames.map(({ name }) => name);
   }
 
   async generateResponseWithMCP(messages: CoreMessage[]) {
@@ -90,6 +117,10 @@ export class MCPAgent extends AIAgent {
 
   async close() {
     await this.mcpManager.close();
+  }
+
+  getInitializationStatus() {
+    return this.mcpManager.getInitializationStatus();
   }
 }
 

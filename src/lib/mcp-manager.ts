@@ -20,27 +20,72 @@ export class MCPManager {
   private clients: Map<string, MCPClient> = new Map();
   private tools: Map<string, CoreTool> = new Map();
   private configPath: string;
+  private initializationStatus: {
+    initialized: boolean;
+    servers: Record<string, { status: 'pending' | 'success' | 'failed'; error?: string; toolCount?: number }>;
+    startTime?: number;
+    endTime?: number;
+  } = { initialized: false, servers: {} };
 
   constructor(configPath: string = './mcp/config.json') {
     this.configPath = configPath;
   }
 
   async initialize() {
+    console.log('[MCPManager] Starting initialization...');
+    this.initializationStatus.startTime = Date.now();
+    
     try {
       const configContent = await fs.readFile(this.configPath, 'utf-8');
       const config: MCPConfig = JSON.parse(configContent);
+      console.log(`[MCPManager] Loaded configuration with ${Object.keys(config.mcpServers).length} servers`);
+
+      // Initialize status for all servers
+      for (const name of Object.keys(config.mcpServers)) {
+        this.initializationStatus.servers[name] = { status: 'pending' };
+      }
 
       for (const [name, serverConfig] of Object.entries(config.mcpServers)) {
         try {
+          console.log(`[MCPManager] Initializing server: ${name}...`);
+          const serverStartTime = Date.now();
+          
           await this.initializeServer(name, serverConfig);
+          
+          const serverTools = Array.from(this.tools.entries())
+            .filter(([key]) => key.startsWith(`${name}:`))
+            .length;
+          
+          this.initializationStatus.servers[name] = { 
+            status: 'success',
+            toolCount: serverTools
+          };
+          
+          console.log(`[MCPManager] ✓ Server ${name} initialized successfully with ${serverTools} tools (${Date.now() - serverStartTime}ms)`);
         } catch (error) {
-          console.error(`Failed to initialize MCP server ${name}:`, error);
+          this.initializationStatus.servers[name] = { 
+            status: 'failed',
+            error: error instanceof Error ? error.message : 'Unknown error'
+          };
+          console.error(`[MCPManager] ✗ Failed to initialize server ${name}:`, error);
         }
       }
 
-      console.log(`Initialized ${this.clients.size} MCP servers with ${this.tools.size} total tools`);
+      this.initializationStatus.endTime = Date.now();
+      this.initializationStatus.initialized = true;
+      
+      const totalTime = this.initializationStatus.endTime - this.initializationStatus.startTime;
+      console.log(`[MCPManager] Initialization complete: ${this.clients.size} servers, ${this.tools.size} tools (${totalTime}ms)`);
+      
+      // Log summary
+      const summary = Object.entries(this.initializationStatus.servers)
+        .map(([name, status]) => `  - ${name}: ${status.status}${status.toolCount ? ` (${status.toolCount} tools)` : ''}`)
+        .join('\n');
+      console.log(`[MCPManager] Server summary:\n${summary}`);
     } catch (error) {
-      console.error('Failed to load MCP configuration:', error);
+      console.error('[MCPManager] Failed to load MCP configuration:', error);
+      this.initializationStatus.initialized = false;
+      throw error;
     }
   }
 
@@ -132,6 +177,13 @@ export class MCPManager {
     return Array.from(this.tools.values());
   }
 
+  getToolsWithNames(): Array<{ name: string; tool: CoreTool }> {
+    return Array.from(this.tools.entries()).map(([name, tool]) => ({
+      name,
+      tool
+    }));
+  }
+
   getTool(name: string): CoreTool | undefined {
     return this.tools.get(name);
   }
@@ -150,5 +202,9 @@ export class MCPManager {
     }
     this.clients.clear();
     this.tools.clear();
+  }
+
+  getInitializationStatus() {
+    return { ...this.initializationStatus };
   }
 } 

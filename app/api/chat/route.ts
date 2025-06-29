@@ -17,9 +17,10 @@ export async function POST(req: Request) {
 
     // Debug: Check if MCP tools are loaded
     const tools = await agent.getTools();
+    const toolNames = await agent.getToolNames();
     console.log('Available MCP tools:', tools.length);
-    tools.forEach(tool => {
-      console.log(`- ${tool.name}: ${tool.description}`);
+    toolNames.forEach(name => {
+      console.log(`- ${name}`);
     });
 
     // Use MCP-enabled streaming response

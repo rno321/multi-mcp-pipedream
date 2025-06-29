@@ -9,6 +9,7 @@ export default function Chat() {
   const [isDragging, setIsDragging] = useState(false);
   const [mcpTools, setMcpTools] = useState<string[]>([]);
   const [showTools, setShowTools] = useState(false);
+  const [mcpInitStatus, setMcpInitStatus] = useState<any>(null);
 
   const { messages, input, handleInputChange, handleSubmit, isLoading, setInput } = useChat({
     api: '/api/chat',
@@ -24,14 +25,32 @@ export default function Chat() {
 
   // Fetch available MCP tools on mount
   useEffect(() => {
+    console.log('[Frontend] Fetching MCP tools...');
     fetch('/api/mcp-tools')
       .then(res => res.json())
       .then(data => {
+        console.log('[Frontend] MCP tools response:', data);
         if (data.tools && data.tools.length > 0) {
           setMcpTools(data.tools);
+          setMcpInitStatus(data.initializationStatus);
+          console.log(`[Frontend] Loaded ${data.count} MCP tools from ${data.servers?.length || 0} servers`);
+          console.log('[Frontend] Initialization status:', data.initializationStatus);
+          
+          // Log server details
+          if (data.toolsByServer) {
+            Object.entries(data.toolsByServer).forEach(([server, tools]) => {
+              console.log(`[Frontend] Server ${server}: ${(tools as string[]).length} tools`);
+            });
+          }
+        } else if (data.error) {
+          console.error('[Frontend] MCP tools error:', data.message);
+          setMcpInitStatus({ initialized: false, error: data.message });
         }
       })
-      .catch(err => console.error('Failed to fetch MCP tools:', err));
+      .catch(err => {
+        console.error('[Frontend] Failed to fetch MCP tools:', err);
+        setMcpInitStatus({ initialized: false, error: err.message });
+      });
   }, []);
 
   // Auto-scroll to bottom when new messages arrive
@@ -156,6 +175,45 @@ export default function Chat() {
                 <h2>Welcome! 👋</h2>
                 <p>I'm your AI assistant powered by Vercel AI SDK.</p>
                 <p>Ask me anything or start a conversation!</p>
+                
+                {/* MCP Initialization Status */}
+                {mcpInitStatus && (
+                  <div className="mcp-init-status" style={{
+                    marginTop: '20px',
+                    padding: '15px',
+                    backgroundColor: mcpInitStatus.initialized ? '#f0f9ff' : '#fef2f2',
+                    borderRadius: '8px',
+                    border: `1px solid ${mcpInitStatus.initialized ? '#3b82f6' : '#ef4444'}`
+                  }}>
+                    <h4 style={{ margin: '0 0 10px 0', color: mcpInitStatus.initialized ? '#1e40af' : '#991b1b' }}>
+                      MCP Tools Status {mcpInitStatus.initialized ? '✅' : '⚠️'}
+                    </h4>
+                    {mcpInitStatus.initialized ? (
+                      <>
+                        <p style={{ margin: '5px 0', fontSize: '14px' }}>
+                          Successfully initialized {Object.keys(mcpInitStatus.servers || {}).length} MCP servers
+                        </p>
+                        {mcpInitStatus.servers && (
+                          <ul style={{ margin: '10px 0', paddingLeft: '20px', fontSize: '13px' }}>
+                            {Object.entries(mcpInitStatus.servers).map(([name, status]: [string, any]) => (
+                              <li key={name} style={{ margin: '3px 0' }}>
+                                <strong>{name}:</strong> {status.status === 'success' ? 
+                                  `✅ ${status.toolCount} tools` : 
+                                  `❌ ${status.error || 'Failed'}`
+                                }
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    ) : (
+                      <p style={{ margin: '5px 0', fontSize: '14px', color: '#991b1b' }}>
+                        {mcpInitStatus.error || 'MCP tools not initialized'}
+                      </p>
+                    )}
+                  </div>
+                )}
+                
                 <div className="suggestions">
                   <p>Try asking:</p>
                   <button 
