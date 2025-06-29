@@ -263,8 +263,6 @@ a {
   border-radius: 12px;
   max-width: 70%;
   word-wrap: break-word;
-  line-height: 1.5;
-  white-space: pre-wrap;
 }
 
 .message.user {
@@ -534,6 +532,190 @@ a {
   padding: 0 0.5rem;
   font-size: 0.75rem;
   color: #9ca3af;
+}
+
+/* Markdown Content Styles */
+.markdown-content {
+  line-height: 1.6;
+}
+
+.markdown-paragraph {
+  margin-bottom: 0.75rem;
+}
+
+.markdown-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-list {
+  margin-bottom: 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.markdown-list-unordered {
+  list-style-type: disc;
+}
+
+.markdown-list-ordered {
+  list-style-type: decimal;
+}
+
+.markdown-list-item {
+  margin-bottom: 0.25rem;
+}
+
+.markdown-heading {
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-h1 {
+  font-size: 1.875rem;
+}
+
+.markdown-h2 {
+  font-size: 1.5rem;
+}
+
+.markdown-h3 {
+  font-size: 1.25rem;
+}
+
+.markdown-h4 {
+  font-size: 1.125rem;
+}
+
+.markdown-code-inline {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.875em;
+}
+
+.message.user .markdown-code-inline {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.markdown-pre {
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+
+.markdown-code-block {
+  display: block;
+  background: #f3f4f6;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.message.user .markdown-code-block {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.markdown-blockquote {
+  border-left: 4px solid #d1d5db;
+  padding-left: 1rem;
+  margin: 0.75rem 0;
+  font-style: italic;
+  color: #6b7280;
+}
+
+.message.user .markdown-blockquote {
+  border-left-color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.markdown-strong {
+  font-weight: 600;
+}
+
+.markdown-em {
+  font-style: italic;
+}
+
+.markdown-hr {
+  margin: 1rem 0;
+  border: none;
+  border-top: 1px solid #e5e7eb;
+}
+
+.markdown-link {
+  color: var(--theme-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.message.user .markdown-link {
+  color: #ffffff;
+}
+
+.markdown-table-wrapper {
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+
+.markdown-table {
+  min-width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e5e7eb;
+}
+
+.markdown-thead {
+  background: #f9fafb;
+}
+
+.markdown-th,
+.markdown-td {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.markdown-th {
+  font-weight: 600;
+}
+
+/* Dark mode markdown styles */
+@media (prefers-color-scheme: dark) {
+  .markdown-code-inline {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .markdown-code-block {
+    background: #334155;
+  }
+
+  .markdown-blockquote {
+    border-left-color: #475569;
+    color: #94a3b8;
+  }
+
+  .markdown-hr {
+    border-top-color: #334155;
+  }
+
+  .markdown-table {
+    border-color: #334155;
+  }
+
+  .markdown-thead {
+    background: #1e293b;
+  }
+
+  .markdown-th,
+  .markdown-td {
+    border-color: #334155;
+  }
 }
 
 /* Scrollbar Styling */

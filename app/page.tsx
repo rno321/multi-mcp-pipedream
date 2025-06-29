@@ -1,20 +1,29 @@
 'use client';
 
-import { Message } from 'ai';
+import { useChat } from 'ai/react';
 import { useRef, useEffect, useState } from 'react';
 import { themes, getThemeById, Theme } from '@/lib/themes';
+import { MessageContent } from '@/components/MessageContent';
 
 export default function Chat() {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState<Theme>(themes[0]);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput } = useChat({
+    api: '/api/chat',
+    body: {
+      themeId: selectedTheme.id,
+    },
+    onFinish: () => {
+      // Clear files after successful message
+      setSelectedFiles([]);
+    },
+  });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -39,111 +48,36 @@ export default function Chat() {
     }).format(date);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Custom submit handler that includes files
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input,
-      createdAt: new Date(),
-    };
-
-    // Add user message to chat
-    setMessages(prev => [...prev, userMessage]);
-    setInput('');
-    setIsLoading(true);
-
-    try {
-      // Create FormData to send files and message
-      const formData = new FormData();
-      formData.append('messages', JSON.stringify([...messages, userMessage]));
-      formData.append('themeId', selectedTheme.id);
+    // If we have files, append file info to the message
+    let enhancedInput = input;
+    if (selectedFiles.length > 0) {
+      const fileInfo = selectedFiles.map(f => `[File: ${f.name} (${(f.size / 1024).toFixed(1)}KB)]`).join(', ');
+      enhancedInput = `${input}\n\n${fileInfo}`;
       
-      // Append files if any
-      selectedFiles.forEach((file, index) => {
-        formData.append(`file-${index}`, file);
-      });
-      formData.append('fileCount', selectedFiles.length.toString());
-
-      // Send request with files
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to send message');
-      }
-
-      // Handle streaming response
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: '',
-        createdAt: new Date(),
-      };
-
-      // Add empty assistant message
-      setMessages(prev => [...prev, assistantMessage]);
-
-      if (reader) {
-        let done = false;
-        let accumulatedContent = '';
-
-        while (!done) {
-          const { value, done: readerDone } = await reader.read();
-          done = readerDone;
-
-          if (value) {
-            const chunk = decoder.decode(value);
-            // Parse streaming data (Vercel AI SDK format)
-            const lines = chunk.split('\n');
-            
-            for (const line of lines) {
-              if (line.startsWith('0:')) {
-                // Extract the content from the streaming format
-                try {
-                  const content = line.slice(2).trim();
-                  if (content) {
-                    accumulatedContent += content;
-                    // Update the last message with accumulated content
-                    setMessages(prev => {
-                      const newMessages = [...prev];
-                      const lastMessage = newMessages[newMessages.length - 1];
-                      if (lastMessage && lastMessage.role === 'assistant') {
-                        lastMessage.content = accumulatedContent;
-                      }
-                      return newMessages;
-                    });
-                  }
-                } catch (error) {
-                  console.error('Error parsing stream:', error);
-                }
-              }
-            }
-          }
-        }
-      }
-
-      // Clear selected files after successful upload
-      setSelectedFiles([]);
-    } catch (error) {
-      console.error('Error sending message:', error);
-      // Add error message
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
-        createdAt: new Date(),
-      };
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
+      // Note: In a real implementation, you would upload files to a server
+      // and include URLs or file IDs in the message
+      console.log('Files to upload:', selectedFiles);
     }
+
+    // Temporarily set the enhanced input
+    const originalInput = input;
+    handleInputChange({ target: { value: enhancedInput } } as any);
+    
+    // Submit with enhanced input
+    setTimeout(() => {
+      handleSubmit(e);
+      // Clear files after submission
+      setSelectedFiles([]);
+      // Reset to original input if needed
+      if (selectedFiles.length > 0) {
+        setInput(originalInput);
+      }
+    }, 0);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -180,26 +114,10 @@ export default function Chat() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const stop = () => {
-    // Implement stop functionality if needed
-    setIsLoading(false);
-  };
-
   const handleThemeChange = (themeId: string) => {
     const theme = getThemeById(themeId);
     setSelectedTheme(theme);
-    // Clear messages when switching themes
-    if (messages.length > 0) {
-      const confirmSwitch = window.confirm('Switching themes will clear the current conversation. Continue?');
-      if (confirmSwitch) {
-        setMessages([]);
-      } else {
-        // Revert the select dropdown
-        const select = document.getElementById('theme-select') as HTMLSelectElement;
-        if (select) select.value = selectedTheme.id;
-        return;
-      }
-    }
+    // Note: messages will persist across theme changes with useChat
   };
 
   return (
@@ -278,7 +196,7 @@ export default function Chat() {
               </div>
             )}
             
-            {messages.map((message, index) => (
+            {messages.map((message) => (
               <div
                 key={message.id}
                 className={`message-wrapper ${message.role}`}
@@ -292,7 +210,7 @@ export default function Chat() {
                   </span>
                 </div>
                 <div className={`message ${message.role}`}>
-                  {message.content}
+                  <MessageContent content={message.content} />
                 </div>
               </div>
             ))}
@@ -337,7 +255,7 @@ export default function Chat() {
             </div>
           )}
           
-          <form onSubmit={handleSubmit} className="input-form">
+          <form onSubmit={handleFormSubmit} className="input-form">
             <div className="input-wrapper">
               <input
                 type="file"
@@ -362,14 +280,14 @@ export default function Chat() {
                 ref={inputRef}
                 type="text"
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={handleInputChange}
                 placeholder={`Ask your ${selectedTheme.name.toLowerCase()}...`}
                 className="input-field"
                 disabled={isLoading}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    handleSubmit(e);
+                    handleFormSubmit(e);
                   }
                 }}
               />
@@ -378,7 +296,7 @@ export default function Chat() {
                 {isLoading ? (
                   <button
                     type="button"
-                    onClick={stop}
+                    onClick={() => window.location.reload()}
                     className="stop-button"
                     title="Stop generating"
                   >

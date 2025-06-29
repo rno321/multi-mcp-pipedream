@@ -7,6 +7,7 @@ A TypeScript project featuring an AI agent built with Vercel AI SDK, Next.js 14,
 - 🤖 **Multi-Provider Support**: Switch between OpenAI and Anthropic models
 - 💬 **Real-time Streaming**: Stream AI responses for better user experience
 - 🎨 **Modern UI**: Clean and responsive chat interface
+- 📝 **Markdown Rendering**: Full markdown support with syntax highlighting
 - 🎭 **Multiple AI Personalities**: Choose from 8 specialized assistants (Fashion, Finance, E-commerce, Health, Tech, Travel, Cooking, General)
 - 📎 **File Upload Support**: Drag & drop or click to attach files (images, text documents)
 - 🖼️ **Vision Model Support**: Automatically handles images for vision-capable models
