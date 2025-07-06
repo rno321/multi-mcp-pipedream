@@ -9,7 +9,11 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "mcp:example": "tsx src/examples/mcp-usage.ts",
-    "mcp:test": "tsx src/scripts/test-mcp.ts"
+    "mcp:test": "tsx src/scripts/test-mcp.ts",
+    "vibekit:example": "tsx src/examples/vibekit-usage.ts",
+    "vibekit:basic": "tsx src/examples/vibekit-usage.ts basic",
+    "vibekit:streaming": "tsx src/examples/vibekit-usage.ts streaming",
+    "vibekit:todo": "tsx src/examples/vibekit-usage.ts todo"
   },
   "keywords": [
     "vercel",
@@ -24,6 +28,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^1.2.12",
     "@ai-sdk/openai": "^1.3.22",
+    "@vibe-kit/sdk": "^0.0.39",
     "ai": "^4.3.16",
     "next": "^15.3.4",
     "react": "^19.1.0",
