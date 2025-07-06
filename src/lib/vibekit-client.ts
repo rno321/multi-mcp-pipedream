@@ -1,30 +1,52 @@
 import { VibeKit, VibeConfig } from "@vibe-kit/sdk";
 
+// Configuration based on official VibeKit SDK types
 export interface VibeKitClientOptions {
   agent: {
-    type: "codex" | "claude-code" | "gemini-cli" | "opencode";
+    type: "codex" | "claude" | "opencode" | "gemini";
     model: {
       apiKey: string;
       modelName?: string;
+      provider?: "openai" | "anthropic" | "openrouter" | "azure" | "gemini" | "google" | "ollama" | "mistral" | "deepseek" | "xai" | "groq" | "arceeai";
     };
   };
-  environment?: {
+  environment: {
     e2b?: {
       apiKey: string;
+      templateId?: string;
     };
     daytona?: {
       apiKey: string;
+      image?: string;
+      serverUrl?: string;
+    };
+    northflank?: {
+      apiKey: string;
+      image?: string;
+      projectId?: string;
+      billingPlan?: string;
+      persistentVolumeStorage?: number;
     };
   };
   github?: {
     token: string;
     repository: string;
   };
-  observability?: {
-    enabled: boolean;
-    tracing?: boolean;
-    metrics?: boolean;
+  secrets?: {
+    [key: string]: string;
   };
+  telemetry?: {
+    isEnabled: boolean;
+    endpoint?: string;
+    serviceName?: string;
+    serviceVersion?: string;
+    headers?: Record<string, string>;
+    timeout?: number;
+    samplingRatio?: number;
+    resourceAttributes?: Record<string, string>;
+  };
+  sessionId?: string;
+  workingDirectory?: string;
 }
 
 export interface GenerateCodeRequest {
@@ -77,27 +99,12 @@ export class VibeKitClient {
         type: options.agent.type,
         model: {
           apiKey: options.agent.model.apiKey,
-          ...(options.agent.model.modelName && { modelName: options.agent.model.modelName }),
+          ...(options.agent.model.modelName && { name: options.agent.model.modelName }),
+          ...(options.agent.model.provider && { provider: options.agent.model.provider }),
         },
       },
+      environment: options.environment,
     };
-
-    // Add environment configuration if provided
-    if (options.environment) {
-      config.environment = {};
-      
-      if (options.environment.e2b) {
-        config.environment.e2b = {
-          apiKey: options.environment.e2b.apiKey,
-        };
-      }
-      
-      if (options.environment.daytona) {
-        config.environment.daytona = {
-          apiKey: options.environment.daytona.apiKey,
-        };
-      }
-    }
 
     // Add GitHub configuration if provided
     if (options.github) {
@@ -105,6 +112,26 @@ export class VibeKitClient {
         token: options.github.token,
         repository: options.github.repository,
       };
+    }
+
+    // Add secrets if provided
+    if (options.secrets) {
+      config.secrets = options.secrets;
+    }
+
+    // Add telemetry if provided
+    if (options.telemetry) {
+      config.telemetry = options.telemetry;
+    }
+
+    // Add session ID if provided
+    if (options.sessionId) {
+      config.sessionId = options.sessionId;
+    }
+
+    // Add working directory if provided
+    if (options.workingDirectory) {
+      config.workingDirectory = options.workingDirectory;
     }
 
     return config;
@@ -119,9 +146,6 @@ export class VibeKitClient {
         prompt: request.prompt,
         mode: request.mode,
         ...(request.history && { history: request.history }),
-        ...(request.language && { language: request.language }),
-        ...(request.context && { context: request.context }),
-        ...(request.files && { files: request.files }),
       });
 
       return this.formatResponse(result);
@@ -142,9 +166,6 @@ export class VibeKitClient {
         prompt: request.prompt,
         mode: request.mode,
         ...(request.history && { history: request.history }),
-        ...(request.language && { language: request.language }),
-        ...(request.context && { context: request.context }),
-        ...(request.files && { files: request.files }),
         callbacks: {
           onUpdate: callbacks.onUpdate,
           onError: callbacks.onError,
@@ -416,7 +437,7 @@ export function createVibeKitClient(options: VibeKitClientOptions): VibeKitClien
   return new VibeKitClient(options);
 }
 
-// Predefined configurations for common use cases based on official docs
+// Predefined configurations for common use cases based on official SDK types
 export const VibeKitPresets = {
   /**
    * OpenAI Codex configuration
@@ -426,53 +447,68 @@ export const VibeKitPresets = {
       type: "codex",
       model: {
         apiKey,
+        provider: "openai",
       },
     },
-    ...(e2bApiKey && {
-      environment: {
-        e2b: {
-          apiKey: e2bApiKey,
-        },
+    environment: e2bApiKey ? {
+      e2b: {
+        apiKey: e2bApiKey,
       },
-    }),
+    } : {},
   }),
 
   /**
-   * Claude Code configuration
+   * Claude configuration
    */
-  claudeCode: (apiKey: string, e2bApiKey?: string): VibeKitClientOptions => ({
+  claude: (apiKey: string, e2bApiKey?: string): VibeKitClientOptions => ({
     agent: {
-      type: "claude-code",
+      type: "claude",
       model: {
         apiKey,
+        provider: "anthropic",
       },
     },
-    ...(e2bApiKey && {
-      environment: {
-        e2b: {
-          apiKey: e2bApiKey,
-        },
+    environment: e2bApiKey ? {
+      e2b: {
+        apiKey: e2bApiKey,
       },
-    }),
+    } : {},
   }),
 
   /**
-   * Gemini CLI configuration
+   * Gemini configuration
    */
-  geminiCLI: (apiKey: string, e2bApiKey?: string): VibeKitClientOptions => ({
+  gemini: (apiKey: string, e2bApiKey?: string): VibeKitClientOptions => ({
     agent: {
-      type: "gemini-cli",
+      type: "gemini",
       model: {
         apiKey,
+        provider: "gemini",
       },
     },
-    ...(e2bApiKey && {
-      environment: {
-        e2b: {
-          apiKey: e2bApiKey,
-        },
+    environment: e2bApiKey ? {
+      e2b: {
+        apiKey: e2bApiKey,
       },
-    }),
+    } : {},
+  }),
+
+  /**
+   * OpenCode configuration
+   */
+  opencode: (apiKey: string, e2bApiKey?: string): VibeKitClientOptions => ({
+    agent: {
+      type: "opencode",
+      model: {
+        apiKey,
+        provider: "openai",
+      },
+    },
+    environment: e2bApiKey ? {
+      e2b: {
+        apiKey: e2bApiKey,
+      },
+    } : {},
   }),
 
   /**
@@ -499,6 +535,20 @@ export const VibeKitPresets = {
       ...baseConfig.environment,
       daytona: {
         apiKey: daytonaApiKey,
+      },
+    },
+  }),
+
+  /**
+   * Configuration with Northflank sandbox
+   */
+  withNorthflank: (baseConfig: VibeKitClientOptions, northflankApiKey: string, projectId?: string): VibeKitClientOptions => ({
+    ...baseConfig,
+    environment: {
+      ...baseConfig.environment,
+      northflank: {
+        apiKey: northflankApiKey,
+        ...(projectId && { projectId }),
       },
     },
   }),

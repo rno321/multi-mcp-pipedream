@@ -13,7 +13,9 @@
     "vibekit:example": "tsx src/examples/vibekit-usage.ts",
     "vibekit:basic": "tsx src/examples/vibekit-usage.ts basic",
     "vibekit:streaming": "tsx src/examples/vibekit-usage.ts streaming",
-    "vibekit:todo": "tsx src/examples/vibekit-usage.ts todo"
+    "vibekit:todo": "tsx src/examples/vibekit-usage.ts todo",
+    "vibekit:simple": "tsx src/examples/vibekit-simple.ts",
+    "vibekit:demo": "tsx src/examples/vibekit-demo.ts"
   },
   "keywords": [
     "vercel",
