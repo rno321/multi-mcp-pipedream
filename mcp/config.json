@@ -1,40 +1,18 @@
 {
-    "mcpServers": {
-      "Gmail": {
-        "command": "npx",
-        "args": [
-          "-y",
-          "supergateway",
-          "--sse",
-          "https://mcp.pipedream.net/6751424f-baf5-45f3-9c9a-558210ae1df4/gmail"
-        ]
+  "mcpServers": {
+    "daytona-mcp": {
+      "args": [
+        "mcp",
+        "start"
+      ],
+      "command": "daytona",
+      "env": {
+        "HOME": "/home/rno321",
+        "PATH": "/home/rno321:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin",
+        "MCP_LOG_LEVEL": "debug",
+        "DAYTONA_LOG_LEVEL": "debug"
       },
-      "Google_Sheets": {
-        "command": "npx",
-        "args": [
-          "-y",
-          "supergateway",
-          "--sse",
-          "https://mcp.pipedream.net/6751424f-baf5-45f3-9c9a-558210ae1df4/google_sheets"
-        ]
-      },
-      "Notion": {
-        "command": "npx",
-        "args": [
-          "-y",
-          "supergateway",
-          "--sse",
-          "https://mcp.pipedream.net/6751424f-baf5-45f3-9c9a-558210ae1df4/notion"
-        ]
-      },
-      "Firecrawl": {
-        "command": "npx",
-        "args": [
-          "-y",
-          "supergateway",
-          "--sse",
-          "https://mcp.pipedream.net/6751424f-baf5-45f3-9c9a-558210ae1df4/firecrawl"
-        ]
-      }
+      "logFile": "/home/rno321/.daytona/daytona-mcp.log"
     }
   }
+}
